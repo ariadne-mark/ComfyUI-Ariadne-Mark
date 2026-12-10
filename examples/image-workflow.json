@@ -73,7 +73,7 @@
       "properties": {
         "Node name for S&R": "AriadneExportImages",
         "aux_id": "ariadne-mark/ComfyUI-Ariadne-Mark",
-        "ver": "0.1.0"
+        "ver": "0.1.1"
       },
       "widgets_values": [
         "ariadne",

@@ -8,15 +8,15 @@ Your frames → Create Video → Export Video with Ariadne → marked MP4 + rece
 Your final saved PNG/JPEG/MP4 → Mark Saved File with Ariadne
 ```
 
-The adapter uses the existing **Ariadne Mark 0.7.3a4** SDK in an isolated process. It does not install another Torch, replace ComfyUI's dependencies, change watermark algorithms, download models at execution time, or upload media to an Ariadne service.
+The adapter uses the **Ariadne Mark 0.7.3b2** SDK in an isolated process. It does not install another Torch, replace ComfyUI's dependencies, change watermark algorithms, download models at execution time, or upload media to an Ariadne service.
 
 ## Installation status
 
-**18 November 2026.** Comfy Registry lists version **0.1.0** of **ariadne-mark-nodes** as **Flagged** after automated security checks. There is no active version available for standard installation through ComfyUI Manager. The exact Registry package passed our 16 November Linux server qualification before the current flag. [Comfy Registry](https://registry.comfy.org/nodes/ariadne-mark-nodes) · [Test results](https://ariadnemark.xyz/assets/comfyui/qualification.json)
+**Adapter 0.1.1** uses the SDK **0.7.3b2** and can be installed from this source checkout. Comfy Registry still lists **0.1.0** as **Flagged**. That version requires the older SDK **0.7.3a4**. The Manager applies its own security policy. The 16 November tests apply to the Registry package only. [Comfy Registry](https://registry.comfy.org/nodes/ariadne-mark-nodes) · [Registry 0.1.0 test results](https://ariadnemark.xyz/assets/comfyui/qualification.json)
 
 **Try the browser demo now.** Open the signed PNG and click **Check file** to see its watermark ID and C2PA result. The example uses a development signature. [Try the signed PNG in Verifier](https://ariadnemark.xyz/verify/?sample=full-image)
 
-For an existing installation, follow the [ComfyUI setup guide](https://ariadnemark.xyz/guides/comfyui-watermarking/) to connect your SDK kit. The tested environment is **ComfyUI 0.45.0 on Linux x86-64 with CPU marking**. The adapter uses Comfy's native V3 extension API and the Docker runner requests `linux/amd64`.
+The tested environment is **ComfyUI 0.45.0 on Linux x86-64 with CPU marking**. The adapter uses Comfy's native V3 extension API and the Docker runner requests `linux/amd64`.
 
 ![Image export completed in ComfyUI](assets/comfy-export-completed.png)
 
@@ -31,11 +31,35 @@ For an existing installation, follow the [ComfyUI setup guide](https://ariadnema
 
 In your own graph, connect the output of your last upscaler or image edit to both nodes. **Save Image** writes a new PNG from those pixels. To keep the exact bytes of an existing file, keep that file and use **Mark Saved File with Ariadne** on it. [Download the signed PNG from this workflow](https://raw.githubusercontent.com/ariadne-mark/ComfyUI-Ariadne-Mark/main/examples/keep-original-and-sign-output.png) and upload it to [Verifier](https://ariadnemark.xyz/verify/). The development-signed example returns watermark ID `014dbc9eb148720e`.
 
-## Connect your SDK kit once
+## Install and connect your SDK kit
 
-1. Follow the [SDK deployment-kit setup](https://ariadnemark.xyz/docs/deployment-kit/). Build/download the exact qualified artifacts and initialize a kit with your public publisher/system information. Provision models explicitly. Keep the kit outside Comfy input, output, temp and web directories.
-2. Copy `ariadne-comfy.example.json` to a private location, fill in the absolute kit path and immutable local Docker image ID, and set `ARIADNE_COMFY_CONFIG=/absolute/path/ariadne-comfy.local.json` in the environment that launches ComfyUI.
-3. Restart ComfyUI and add a node from **Ariadne Mark**. No credentials or runner commands are stored in the workflow.
+Use Linux x86-64, Docker Engine and at least 10 GiB of free disk space. The Docker commands below assume your terminal user can run Docker and that you run ComfyUI under that user.
+
+1. Install ComfyUI with its [official instructions](https://docs.comfy.org/installation/manual_install). Stop ComfyUI before adding the node. Clone this repository into `ComfyUI/custom_nodes/ComfyUI-Ariadne-Mark` or place this source checkout there. Install its `requirements.txt` with the Python environment that launches ComfyUI. When upgrading, keep just one copy of the node directory.
+2. Download the source archive, `SHA256SUMS`, `BUNDLE_SHA256SUMS` and the sample archive from the [SDK 0.7.3b2 release](https://github.com/ariadne-mark/ariadne-mark/releases/tag/v0.7.3b2). The sample archive keeps its historical filename, `ariadne-mark-samples-0.7.3a4.tar.gz`. Check the source archive and sample archive against the release checksums, extract them and build the local image.
+
+   ```sh
+   sha256sum --ignore-missing -c SHA256SUMS
+   sha256sum --ignore-missing -c BUNDLE_SHA256SUMS
+   tar -xzf ariadne_mark-0.7.3b2.tar.gz
+   tar -xzf ariadne-mark-samples-0.7.3a4.tar.gz
+   docker build --platform linux/amd64 --iidfile ariadne-image.id ariadne_mark-0.7.3b2
+   ```
+
+3. Create a new development kit in a private directory outside ComfyUI. Use the image ID in `ariadne-image.id` to configure the node.
+
+   ```sh
+   IMAGE=$(cat ariadne-image.id)
+   KIT_PARENT="$HOME/.local/share/ariadne-comfy"
+   install -d -m 700 "$KIT_PARENT"
+   docker run --rm --network none --user "$(id -u):$(id -g)" \
+     -v "$KIT_PARENT:/data" "$IMAGE" kit init /data/kit-b2 --development \
+     --publisher 'Example Studio' --system 'ComfyUI' --system-version '1'
+   ```
+
+4. Copy `ariadne-comfy.example.json` to a private location. Set `kit_directory` to the absolute path of `kit-b2` and `runner.image` to the image ID. Set `ARIADNE_COMFY_CONFIG` to the absolute path of this configuration file before starting ComfyUI. For an existing deployment, keep the original kit and follow the SDK upgrade guidance for your data and signing identity. [SDK kit guide](https://ariadnemark.xyz/docs/deployment-kit/)
+
+For the first run, extract `ariadne-samples/input.png` and save it as `ComfyUI/input/ariadne-unmarked.png`. Open `examples/image-workflow.json` on the canvas. For MP4, the [video example](examples/README.md) uses the same image to create a short clip. Upload the exact saved PNG or MP4 to the [public Verifier](https://ariadnemark.xyz/verify/) and compare the recovered ID with `token` in the receipt. A development kit produces a valid development signature. The public Verifier reports the issuer's trust separately.
 
 The Docker command is an operator-owned array, usually `["docker"]`. It uses an already-installed image, does not pull, exposes no ports or Docker socket, and mounts only the kit. The existing SDK production credential/TSA rules apply. `network: "none"` is suitable for development; explicitly provision `bridge` and production TSA access when required. Verify the image's release provenance; an arbitrary local image ID is not independent publisher authentication.
 

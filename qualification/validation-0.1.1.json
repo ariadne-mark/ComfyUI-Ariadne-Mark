@@ -1,0 +1,77 @@
+{
+  "status": "passed",
+  "adapter_version": "0.1.1",
+  "sdk_version": "0.7.3b2",
+  "comfy_version": "0.45.0",
+  "comfy_commit": "989d93d0d968e704c589ce0146bb18c77f6b50cc",
+  "sdk_image": "sha256:27f4e00bd9e12b305108357cde14ce38c3913b3697bf9e535b1094ecf9c2174f",
+  "installation_s": 444,
+  "first_export_from_install_start_s": 467.8,
+  "outputs": [
+    {
+      "workflow": "image-api.json",
+      "requested_profile": null,
+      "export_s": 5.53,
+      "elapsed_from_install_start_s": 467.8,
+      "sdk_version": "0.7.3b2",
+      "sha256": "f44ebe3e694d565566e15ce290013317016f934d585585f4ef5db71216c380c3",
+      "watermark_id": "014d221428e75654",
+      "c2pa_signature": "valid",
+      "asset_binding": "valid",
+      "issuer_trust": "untrusted"
+    },
+    {
+      "workflow": "video-api.json",
+      "requested_profile": "economy_5s",
+      "export_s": 4.02,
+      "elapsed_from_install_start_s": 472.2,
+      "sdk_version": "0.7.3b2",
+      "sha256": "3861d57de2379172dd9f4cc21c1ec154418fa8a845ac637dcc3cfd89114e00fe",
+      "watermark_id": "014dd64394b1c1cf",
+      "c2pa_signature": "valid",
+      "asset_binding": "valid",
+      "issuer_trust": "untrusted"
+    },
+    {
+      "workflow": "video-api.json",
+      "requested_profile": "economy_2s",
+      "export_s": 5.03,
+      "elapsed_from_install_start_s": 480.8,
+      "sdk_version": "0.7.3b2",
+      "sha256": "9d86646f54907415b28d2fc5e6a9553ed9ebd143603a4526ccc6bd90fb73ff5c",
+      "watermark_id": "014d3b65e9660134",
+      "c2pa_signature": "valid",
+      "asset_binding": "valid",
+      "issuer_trust": "untrusted"
+    },
+    {
+      "workflow": "video-api.json",
+      "requested_profile": "resilient",
+      "export_s": 21.27,
+      "elapsed_from_install_start_s": 505.3,
+      "sdk_version": "0.7.3b2",
+      "sha256": "631ff8a9cd7b8eb451cb0c3db76dd3adaee536ac77fc8d386eaca85bf79d6604",
+      "watermark_id": "014d7c4d56cf59eb",
+      "c2pa_signature": "valid",
+      "asset_binding": "valid",
+      "issuer_trust": "untrusted"
+    },
+    {
+      "workflow": "saved-file-api.json",
+      "requested_profile": null,
+      "export_s": 3.52,
+      "elapsed_from_install_start_s": 512.1,
+      "sdk_version": "0.7.3b2",
+      "sha256": "d633d7ae0e4e6d153a1a3390e91b6dbf6b51dbe04427a8a3449096e28510d0f7",
+      "watermark_id": "014d22c1f227aee0",
+      "c2pa_signature": "valid",
+      "asset_binding": "valid",
+      "issuer_trust": "untrusted"
+    }
+  ],
+  "source_hashes": {
+    "__init__.py": "01001fde192b3d3ca59dd656f46726861f3d71aa60f1722d2949fd5791a6384b",
+    "nodes.py": "189651680e00b20316ef5885cbd1391a8d058e3174621a4a2056d625eda94b28",
+    "bridge.py": "760fbb5ebdd5aa67fdcab8ae5dcec9e24a08c95d7fa3a1522ae3b1161ba8cecb"
+  }
+}

@@ -14,7 +14,7 @@ import uuid
 
 from filelock import FileLock, Timeout
 
-SDK_VERSION = '0.7.3a4'
+SDK_VERSION = '0.7.3b2'
 PROFILES = ('economy_5s', 'economy_2s', 'resilient')
 
 
