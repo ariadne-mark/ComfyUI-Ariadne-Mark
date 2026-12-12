@@ -14,7 +14,7 @@ The adapter uses the **Ariadne Mark 0.7.3b2** SDK in an isolated process. It doe
 
 **Adapter 0.1.1** uses the SDK **0.7.3b2** and can be installed from this source checkout. Comfy Registry still lists **0.1.0** as **Flagged**. That version requires the older SDK **0.7.3a4**. The Manager applies its own security policy. The 16 November tests apply to the Registry package only. [Comfy Registry](https://registry.comfy.org/nodes/ariadne-mark-nodes) · [Registry 0.1.0 test results](https://ariadnemark.xyz/assets/comfyui/qualification.json)
 
-**Try the browser demo now.** Open the signed PNG and click **Check file** to see its watermark ID and C2PA result. The example uses a development signature. [Try the signed PNG in Verifier](https://ariadnemark.xyz/verify/?sample=full-image)
+**[Check a real ComfyUI export in your browser](https://ariadnemark.xyz/verify/?sample=comfyui&utm_source=github&utm_medium=referral&utm_campaign=comfyui&utm_content=readme)** — click **Check file**. The PNG from the two-output workflow below should return watermark ID `014dbc9eb148720e`. Its C2PA signature and file binding validate. The sample uses a development certificate, so the issuer is untrusted. No installation is needed for this check.
 
 The tested environment is **ComfyUI 0.45.0 on Linux x86-64 with CPU marking**. The adapter uses Comfy's native V3 extension API and the Docker runner requests `linux/amd64`.
 
@@ -22,7 +22,7 @@ The tested environment is **ComfyUI 0.45.0 on Linux x86-64 with CPU marking**. T
 
 ## Keep an ordinary PNG and a signed copy
 
-[Download the two-output workflow JSON](https://raw.githubusercontent.com/ariadne-mark/ComfyUI-Ariadne-Mark/main/examples/keep-original-and-sign.json) and drop it onto the ComfyUI canvas with the adapter installed and the kit configured. Choose your image in **Load Image**, then run the workflow once.
+Download [the two-output workflow JSON for this version](examples/keep-original-and-sign.json) and drop it onto the ComfyUI canvas with the adapter installed and the kit configured. Choose your image in **Load Image**, then run the workflow once.
 
 | Output | Node | Where to look |
 | --- | --- | --- |

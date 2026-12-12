@@ -1,5 +1,13 @@
 # Example workflows
 
+## Keep both PNGs
+
+[Check the signed example](https://ariadnemark.xyz/verify/?sample=comfyui&utm_source=github&utm_medium=referral&utm_campaign=comfyui&utm_content=examples) in your browser. Click **Check file** and look for `014dbc9eb148720e` and a development signature.
+
+With the adapter installed and your SDK kit configured, drop [keep-original-and-sign.json](keep-original-and-sign.json) onto the canvas. Choose a file in **Load Image** and run once. **Save Image** writes a fresh PNG. **Export Images with Ariadne** writes a marked PNG and a receipt. Compare the ID from your own signed PNG with its receipt.
+
+## SDK sample workflows
+
 - `image-workflow.json`: open/drag into the ComfyUI canvas.
 - `image-api.json`: submit as the `prompt` property to `/prompt`.
 - `video-api.json`: procedural image-to-video smoke workflow; change `video_profile` to any of the three supported modes.
