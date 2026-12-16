@@ -14,3 +14,12 @@ The original bridge passed 10 tests. Six additional protocol tests passed. Two q
 For each successful request, bytes downloaded through ComfyUI matched the file and receipt hash. A fresh offline SDK container received only the PNG and recovered both IDs independently. Both signatures and asset bindings were valid. The development issuer was untrusted. The ordinary Save Image control returned no token and no valid signature.
 
 The graph was run via the queue API. Canvas JSON connections were checked against the API graph. No interactive canvas test, model inference, video, production credentials or Registry submission was part of this run. Times include queue polling and describe this fixture only. The client source was checked for the previous process-launch and config access patterns. Only Comfy can decide Registry acceptance.
+
+
+## Resident container
+
+The same clean ComfyUI 0.45.0 setup and a new development kit were used to verify the local image. The service reached readiness in 3.708 s with the image already present. The SDK model loaded once. Two 512 × 320 exports took 0.589 s and 0.521 s inside the service. The measured queue times were 1.007 s and 1.005 s including status polling.
+
+A separate offline SDK process recovered both IDs and verified both development signatures and file bindings. The ordinary PNG produced no watermark ID. Both requests without the service failed and returned no signed preview. The complete receipts were present in the private local registry. SIGTERM stopped the service and removed its socket.
+
+Image ID `sha256:c4172ef5233b1adb4024397a8428f290fe2ed4d564f54f006bb4de8e72250f19`. The test covers Linux x86-64 with Docker Engine and the PNG workflow using a synthetic fixture.
