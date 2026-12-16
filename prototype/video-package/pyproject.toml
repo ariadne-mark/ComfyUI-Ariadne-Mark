@@ -8,7 +8,7 @@ dependencies = []
 classifiers = ["Operating System :: POSIX :: Linux"]
 
 [project.urls]
-Repository = "https://github.com/ariadne-mark/ComfyUI-Ariadne-Mark"
+Repository = "https://github.com/ariadne-mark/ComfyUI-Ariadne-Local-Video"
 Documentation = "https://github.com/ariadne-mark/ComfyUI-Ariadne-Mark/releases/tag/local-video-v0.1.0"
 
 [tool.comfy]
