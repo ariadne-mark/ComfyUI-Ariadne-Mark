@@ -1,0 +1,6 @@
+*
+!Dockerfile.pilot
+!ariadne_local/
+!ariadne_local/*.py
+!resident.py
+!libgomp1.deb

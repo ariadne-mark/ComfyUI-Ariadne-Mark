@@ -31,6 +31,17 @@ docker build --pull=false --network none --build-arg ARIADNE_SDK_IMAGE=ariadne-c
 
 The runtime image includes FFmpeg and PyAV components. See [the SDK's third-party notices](https://github.com/ariadne-mark/ariadne-mark/blob/v0.7.3b2/THIRD_PARTY.md) before distributing the combined image.
 
+## PNG pilot distribution
+
+The separate [pilot Dockerfile](Dockerfile.pilot) produces a Linux x86-64 image on the pinned Python base without FFmpeg, PyAV, x264 or x265. It reuses the tested SDK Python runtime and TrustMark model. It links OpenMP against Debian `libgomp1=14.2.0-19`. Obtain the amd64 package from Debian's signed trixie package index and place it at `prototype/libgomp1.deb` in the disposable build context. The Dockerfile checks its SHA-256.
+
+```sh
+docker build --pull=false --network none -f prototype/Dockerfile.pilot \
+  -t ariadne-comfy-local:png-pilot-20261216 prototype
+```
+
+The handoff uses a `docker save` archive, a client-only ZIP, this branch's workflow, a synthetic fixture, and the corresponding-source and notices archives. Load the image and use the supplied launcher and offline verification script. The original operator image includes video dependencies and has a separate license inventory.
+
 ## Try the original host-process prototype
 
 1. Keep this checkout **outside** ComfyUI. Follow steps 2–3 of [the SDK kit setup](../README.md#install-and-connect-your-sdk-kit) for SDK 0.7.3b2. Put a private copy of [the configuration](../ariadne-comfy.example.json) outside ComfyUI. Set the absolute kit path, pinned Docker image ID, network `none`, and `timeout_seconds` to 120. Use the default ComfyUI input, output and temp directories.

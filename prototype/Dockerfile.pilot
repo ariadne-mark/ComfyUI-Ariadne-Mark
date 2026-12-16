@@ -1,0 +1,31 @@
+ARG PILOT_BASE=python:3.12-slim-trixie@sha256:b18b261e1b4974b4f321451ad5251ded85abb22c2b8b262da527dda1d031ab30
+ARG SDK_IMAGE=ariadne-comfy-local:load-fix-20261216
+FROM ${SDK_IMAGE} AS sdk_packages
+USER root
+RUN python -m pip uninstall --yes av && python -m pip check \
+    && test ! -e /usr/local/lib/python3.12/site-packages/av.libs \
+    && rm /usr/local/lib/python3.12/site-packages/torch/lib/libgomp.so.1
+
+FROM ${PILOT_BASE}
+LABEL org.opencontainers.image.title="Ariadne Local PNG pilot" \
+      org.opencontainers.image.description="Offline PNG watermarking and C2PA with a development identity"
+ENV HOME=/run/ariadne-home \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    CUDA_VISIBLE_DEVICES="" \
+    ARIADNE_KIT_EXPECTED_SDK=0.7.3b2
+RUN --mount=type=bind,source=libgomp1.deb,target=/tmp/libgomp1.deb,readonly \
+    set -eu; \
+    echo '72b7a1a33c48f3195efeb044111b34ae684b1e640bb6495c832443b798601cd5  /tmp/libgomp1.deb' | sha256sum -c -; \
+    dpkg -i /tmp/libgomp1.deb
+WORKDIR /opt/ariadne-comfy
+COPY --from=sdk_packages /usr/local/lib/python3.12/site-packages/ /usr/local/lib/python3.12/site-packages/
+COPY --chmod=0644 ariadne_local/*.py /opt/ariadne-comfy/prototype/ariadne_local/
+COPY --chmod=0644 resident.py /opt/ariadne-comfy/prototype/resident.py
+RUN chmod 0755 /opt/ariadne-comfy /opt/ariadne-comfy/prototype /opt/ariadne-comfy/prototype/ariadne_local \
+    && python -m pip check \
+    && ! command -v ffmpeg && ! command -v ffprobe \
+    && python -c 'import importlib.util; assert importlib.util.find_spec("av") is None; from ariadne_mark.c2pa_runtime import runtime_info; assert runtime_info()["status"] == "qualified"'
+USER 10001:10001
+ENTRYPOINT ["python", "-m", "prototype.resident"]
+CMD []
