@@ -1,5 +1,7 @@
 # Ariadne Mark for ComfyUI
 
+> **Experimental branch** · For the single-image local service follow [the prototype guide](prototype/README.md). Install only its client folder in ComfyUI. The instructions below describe the original adapter.
+
 Export AI-generated images and video with **invisible watermarks, signed C2PA provenance and a verification receipt**. Free, open-source nodes using your own Ariadne SDK kit.
 
 ```text
