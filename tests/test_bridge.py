@@ -24,7 +24,7 @@ if mode=='timeout':
 for i,row in enumerate(batch['jobs']):
  source=root/'inputs'/row['source'];dest=root/'outputs'/row['destination'];dest.parent.mkdir(parents=True,exist_ok=True)
  data=source.read_bytes()+b'-marked';dest.write_bytes(data)
- receipt={'sdk_version':'0.7.3a4','registry_recorded':True,'sha256':hashlib.sha256(data).hexdigest(),'token':'014d000000000001'}
+ receipt={'sdk_version':os.environ['ARIADNE_KIT_EXPECTED_SDK'],'registry_recorded':True,'sha256':hashlib.sha256(data).hexdigest(),'token':'014d000000000001'}
  if mode=='bad-receipt':receipt['sha256']='0'*64
  dest.with_name(dest.name+'.receipt.json').write_text(json.dumps(receipt))
  if mode=='partial-failure':sys.exit(2)
