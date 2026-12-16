@@ -1,0 +1,23 @@
+ARG SDK_IMAGE=ariadne-comfy-local:load-fix-20261216
+ARG PNG_IMAGE=ariadne-comfy-local:png-pilot-20261216
+FROM ${SDK_IMAGE} AS video_runtime
+FROM ${PNG_IMAGE}
+USER root
+COPY --from=video_runtime /opt/ffmpeg/ /opt/ffmpeg/
+COPY --from=video_runtime /opt/ariadne-video/ /opt/ariadne-video/
+COPY --from=video_runtime /usr/local/bin/node /usr/local/bin/node
+COPY --chmod=0644 ariadne_local/*.py /opt/ariadne-comfy/prototype/ariadne_local/
+COPY --chmod=0644 resident.py prepare_video.py /opt/ariadne-comfy/prototype/
+RUN --mount=type=bind,source=libx264-164.deb,target=/tmp/libx264-164.deb,readonly \
+    set -eu; \
+    echo '325c90dc0888be316c8979b94aee546d223d4edf03b30927d1e9d431f67e33b2  /tmp/libx264-164.deb' | sha256sum -c -; \
+    dpkg -i /tmp/libx264-164.deb; \
+    ln -s /opt/ffmpeg/bin/ffmpeg /usr/local/bin/ffmpeg; \
+    ln -s /opt/ffmpeg/bin/ffprobe /usr/local/bin/ffprobe; \
+    ffmpeg -version | head -1; node --version
+ENV ARIADNE_VIDEO_DATA=/opt/ariadne-video \
+    ARIADNE_LOCAL_VIDEO=1 \
+    PYTHONPATH=/video-runtime
+USER 10001:10001
+ENTRYPOINT ["python", "-m", "prototype.resident"]
+CMD []

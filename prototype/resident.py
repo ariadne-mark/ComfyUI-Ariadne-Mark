@@ -1,4 +1,4 @@
-"""Development-only local PNG signing using one preloaded SDK instance."""
+"""Development-only PNG and MP4 signing using one resident SDK."""
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import fcntl
@@ -56,9 +56,10 @@ def development_kit(root):
 
 
 class Exporter:
-    def __init__(self, sdk, profile):
+    def __init__(self, sdk, profile, video_enabled):
         self.sdk = sdk
         self.profile = profile
+        self.video_enabled = video_enabled
         self.lock = Lock()
 
     def mark(self, pixels, width, height):
@@ -77,11 +78,45 @@ class Exporter:
                 raise ValueError("PNG exceeds the response limit")
             png = output.read_bytes()
             wire.check_receipt(png, receipt, width, height)
-            fields = ("sha256", "sdk_version", "registry_recorded", "token")
-            summary = json.dumps({k: receipt[k] for k in fields}).encode()
+            summary = summarize_receipt(receipt)
             logging.info("export %dx%d token=%s sha256=%s seconds=%.3f",
                          width, height, receipt["token"], receipt["sha256"], time.monotonic() - started)
             return png, summary
+
+
+    def mark_mp4(self, video):
+        from ariadne_mark.video import probe
+
+        with self.lock, tempfile.TemporaryDirectory() as tmp:
+            started = time.monotonic()
+            source, output = Path(tmp) / "source.mp4", Path(tmp) / "signed.mp4"
+            source.write_bytes(video)
+            info = probe(source)
+            if info["duration"] > 60:
+                raise ValueError("Use clips up to 60 seconds for this workflow")
+            streams = [s for s in info["source"]["streams"] if s["codec_type"]=="video"]
+            if int(streams[0].get("nb_frames") or 0) > 3600:
+                raise ValueError("Use clips up to 3600 frames for this workflow")
+            if info["audio"]:
+                raise ValueError("Use a silent AI-generated video for this workflow")
+            record = ProvenanceRecord.create(
+                publisher=PUBLISHER, system=GenerativeSystem(**self.profile["system"]),
+                media_kind=MediaKind.VIDEO, action=Action.CREATED, created_at=datetime.now(timezone.utc),
+            )
+            receipt = self.sdk.mark(source, output, record, profile=self.profile, audio_kind="none")
+            if output.stat().st_size > wire.MAX_VIDEO_OUTPUT:
+                raise ValueError("Marked MP4 exceeds the response limit")
+            result = output.read_bytes()
+            wire.check_mp4(result)
+            wire.check_result(result, receipt)
+            logging.info("export mp4 token=%s sha256=%s seconds=%.3f",
+                         receipt["token"], receipt["sha256"], time.monotonic() - started)
+            return result, summarize_receipt(receipt)
+
+
+def summarize_receipt(receipt):
+    fields = ("sha256", "sdk_version", "registry_recorded", "token")
+    return json.dumps({k: receipt[k] for k in fields}).encode()
 
 
 class Handler(socketserver.BaseRequestHandler):
@@ -89,11 +124,28 @@ class Handler(socketserver.BaseRequestHandler):
         conn = self.request
         try:
             conn.settimeout(10)
-            width, height, pixels = wire.receive_frame(conn)
-            png, summary = self.server.exporter.mark(pixels, width, height)
-            conn.sendall(wire.RESPONSE.pack(b"PNG1", len(summary), len(png)))
+            header = wire.receive(conn, wire.REQUEST.size)
+            if header.startswith(b"VID2"):
+                if not self.server.exporter.video_enabled:
+                    conn.sendall(wire.ADMISSION.pack(b"UNAV"))
+                    return
+                _, length = wire.VIDEO_REQUEST.unpack(header)
+                if not 16 <= length <= wire.MAX_VIDEO_INPUT:
+                    raise ValueError("Input MP4 exceeds protocol bounds")
+                conn.sendall(wire.ADMISSION.pack(b"RDY1"))
+                video = wire.receive(conn, length)
+                if conn.recv(1):
+                    raise ValueError("Unexpected request data")
+                wire.check_mp4(video)
+                media, summary = self.server.exporter.mark_mp4(video)
+                response = b"MP41"
+            else:
+                width, height, pixels = wire.receive_frame(conn, header)
+                media, summary = self.server.exporter.mark(pixels, width, height)
+                response = b"PNG1"
+            conn.sendall(wire.RESPONSE.pack(response, len(summary), len(media)))
             conn.sendall(summary)
-            conn.sendall(png)
+            conn.sendall(media)
         except Exception:
             logging.exception("Export request failed")
             try:
@@ -114,7 +166,7 @@ class LocalServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
                 # Clients request admission before sending their pixels.
                 request.settimeout(.2)
                 tag, _, _ = wire.REQUEST.unpack(wire.receive(request, wire.REQUEST.size))
-                if tag == b"RGB2":
+                if tag in (b"RGB2", b"VID2"):
                     request.sendall(wire.ADMISSION.pack(b"BUSY"))
                     logging.info("Export declined: both request slots busy")
             except (OSError, ValueError):
@@ -163,6 +215,12 @@ def main():
         raise ValueError("Mount a state directory owned by the ComfyUI user with mode 0700")
     kit.require_expected_runtime()
     path = wire.endpoint()
+    video_enabled = os.environ.get("ARIADNE_LOCAL_VIDEO") == "1"
+    if video_enabled:
+        import av
+        from shutil import which
+        if av.__version__ != "19.0.2" or not which("ffprobe") or not which("ffmpeg"):
+            raise RuntimeError("Install the pinned video runtime with the provided launcher")
     root = STATE / "kit"
     with exclusive(path.parent / ".listener.lock"), exclusive(STATE / ".kit.lock"):
         remove_stale_socket(path)
@@ -174,7 +232,7 @@ def main():
                  verification_scope=config["verification_scope"]) as sdk:
             sdk.check_runtime()
             logging.info("watermark model loaded seconds=%.3f", time.monotonic() - started)
-            with LocalServer(path, Exporter(sdk, profile)) as server:
+            with LocalServer(path, Exporter(sdk, profile, video_enabled)) as server:
                 try:
                     path.chmod(0o600)
                     logging.info("Ariadne Local ready (DEVELOPMENT signing only)")

@@ -1,4 +1,6 @@
-# Local PNG prototype for ComfyUI
+# Local service for ComfyUI
+
+The MP4 workflow, client package and setup steps are in [Ariadne Local Video](video-package/README.md). The initial PNG-only prototype is documented below.
 
 Use a trusted single-user Linux workstation with a development kit. This branch tests one newly generated RGB image (256–4096 pixels per side). Existing file provenance, batches, video and production signing are outside this experiment.
 

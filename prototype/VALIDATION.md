@@ -33,3 +33,8 @@ Two overlapping requests received separate valid receipt hashes and watermark ID
 ## PNG pilot image
 
 The Linux x86-64 pilot was tested from its exported Docker archive and the client from its distribution ZIP. All ten image layers were inspected for the excluded video components. A clean ComfyUI 0.45.0 queue exported two 512 × 320 PNGs, both of which recovered their identifiers and passed development C2PA signature and asset binding checks. The bundled offline verification script independently recovered the first export's ID `014d476854a97b89`. The source and notices archives accompany the pilot.
+
+
+## Local Video 0.1.0
+
+The client-only archive passed the official Comfy CLI validation. The archive has nine files, with their SHA-256 values in `video-qualified.json`. The test installed it on ComfyUI 0.45.0 and loaded the distribution Docker archive. The first-start launcher downloaded the pinned PyAV wheel. The service exported a six-second MP4 and a PNG through the real ComfyUI queue. A separate verifier confirmed both watermark IDs, C2PA signatures and asset bindings. The video sample's recovered ID was `014da4963427b48a`. The service identity was untrusted as expected for development. With the service stopped the workflow returned a clear error and no misleading preview.

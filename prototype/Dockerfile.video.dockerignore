@@ -1,0 +1,7 @@
+*
+!Dockerfile.video
+!ariadne_local/
+!ariadne_local/*.py
+!resident.py
+!prepare_video.py
+!libx264-164.deb

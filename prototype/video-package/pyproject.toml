@@ -1,0 +1,17 @@
+[project]
+name = "ariadne-local-video"
+version = "0.1.0"
+description = "Watermark and sign MP4 video locally. Requires the separately started Ariadne Local Video service."
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+dependencies = []
+classifiers = ["Operating System :: POSIX :: Linux"]
+
+[project.urls]
+Repository = "https://github.com/ariadne-mark/ComfyUI-Ariadne-Mark"
+Documentation = "https://github.com/ariadne-mark/ComfyUI-Ariadne-Mark/releases/tag/local-video-v0.1.0"
+
+[tool.comfy]
+PublisherId = "ariadne-mark"
+DisplayName = "Ariadne Local Video"
+Icon = "https://ariadnemark.xyz/assets/favicon.svg"
