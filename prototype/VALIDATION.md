@@ -23,3 +23,8 @@ The same clean ComfyUI 0.45.0 setup and a new development kit were used to verif
 A separate offline SDK process recovered both IDs and verified both development signatures and file bindings. The ordinary PNG produced no watermark ID. Both requests without the service failed and returned no signed preview. The complete receipts were present in the private local registry. SIGTERM stopped the service and removed its socket.
 
 Image ID `sha256:c4172ef5233b1adb4024397a8428f290fe2ed4d564f54f006bb4de8e72250f19`. The test covers Linux x86-64 with Docker Engine and the PNG workflow using a synthetic fixture.
+
+
+## Simultaneous requests
+
+Two overlapping requests received separate valid receipt hashes and watermark IDs. In a three-request scenario the original server accepted two and incorrectly reported the service was unavailable to the third client. The updated client waits for an admission response before uploading pixels. With both slots occupied the third request received an explicit busy message. The first two still completed, and a separate offline verifier confirmed the next export's watermark, signature and binding. The run used the real container and a deterministic PNG fixture. The 16 bridge and protocol tests passed.

@@ -10,6 +10,7 @@ import struct
 
 SDK = "0.7.3b2"
 REQUEST = struct.Struct("!4sHH")
+ADMISSION = struct.Struct("!4s")
 RESPONSE = struct.Struct("!4sII")
 MAX_RECEIPT = 16384
 MAX_PNG = 64 * 1024**2
@@ -43,6 +44,19 @@ def receive(conn, length):
     return bytes(data)
 
 
+def receive_frame(conn):
+    tag, width, height = REQUEST.unpack(receive(conn, REQUEST.size))
+    if tag not in (b"RGB1", b"RGB2"):
+        raise ValueError("Unknown request")
+    length = size(width, height)
+    if tag == b"RGB2":
+        conn.sendall(ADMISSION.pack(b"RDY1"))
+    pixels = receive(conn, length)
+    if conn.recv(1):
+        raise ValueError("Unexpected request data")
+    return width, height, pixels
+
+
 def check_receipt(png, receipt, width, height):
     if (not png.startswith(PNG) or png[12:16] != b"IHDR"
             or png[16:24] != struct.pack("!II", width, height)
@@ -66,7 +80,12 @@ def export_rgb(width, height, pixels):
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as conn:
             conn.settimeout(5)
             conn.connect(str(path))
-            conn.sendall(REQUEST.pack(b"RGB1", width, height))
+            conn.sendall(REQUEST.pack(b"RGB2", width, height))
+            admission, = ADMISSION.unpack(receive(conn, ADMISSION.size))
+            if admission == b"BUSY":
+                raise RuntimeError("Ariadne local service is busy. Retry after the current exports finish.")
+            if admission != b"RDY1":
+                raise RuntimeError("Ariadne local service rejected the request. Check the client and service versions.")
             conn.sendall(pixels)
             conn.shutdown(socket.SHUT_WR)
             conn.settimeout(180)
@@ -79,7 +98,13 @@ def export_rgb(width, height, pixels):
             if not isinstance(receipt, dict) or set(receipt) != {"sha256", "sdk_version", "registry_recorded", "token"}:
                 raise ValueError("Invalid Ariadne receipt fields")
             png = receive(conn, npng)
-    except OSError as exc:
+    except (FileNotFoundError, ConnectionRefusedError) as exc:
         raise RuntimeError("Check that the Ariadne local service is running under your account.") from exc
+    except PermissionError as exc:
+        raise RuntimeError("Ariadne local service access denied. Check the socket ownership and permissions.") from exc
+    except TimeoutError as exc:
+        raise RuntimeError("Ariadne local service timed out. Check the service log.") from exc
+    except OSError as exc:
+        raise RuntimeError("Ariadne local service connection failed. Check the service log.") from exc
     check_receipt(png, receipt, width, height)
     return png, receipt

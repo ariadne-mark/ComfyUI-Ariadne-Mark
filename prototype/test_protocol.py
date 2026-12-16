@@ -69,7 +69,7 @@ class ProtocolTests(unittest.TestCase):
                     listener.bind(str(self.path))
                     self.path.chmod(0o600)
                     listener.listen()
-                    recv.side_effect = [wire.RESPONSE.pack(status, 2, length), b"{}", b"broken"]
+                    recv.side_effect = [wire.ADMISSION.pack(b"RDY1"), wire.RESPONSE.pack(status, 2, length), b"{}", b"broken"]
                     with self.assertRaises(expected):
                         wire.export_rgb(256, 256, bytes(256 * 256 * 3))
                 self.path.unlink()

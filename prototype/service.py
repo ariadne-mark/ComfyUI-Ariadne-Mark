@@ -16,12 +16,7 @@ from .ariadne_local import protocol as wire
 
 def handle(conn, config):
     conn.settimeout(10)
-    tag, width, height = wire.REQUEST.unpack(wire.receive(conn, wire.REQUEST.size))
-    if tag != b"RGB1":
-        raise ValueError("Unknown request")
-    pixels = wire.receive(conn, wire.size(width, height))
-    if conn.recv(1):
-        raise ValueError("Unexpected request data")
+    width, height, pixels = wire.receive_frame(conn)
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         with export_job(config, root, prefix="local", created_at="") as job:

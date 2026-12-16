@@ -89,12 +89,7 @@ class Handler(socketserver.BaseRequestHandler):
         conn = self.request
         try:
             conn.settimeout(10)
-            tag, width, height = wire.REQUEST.unpack(wire.receive(conn, wire.REQUEST.size))
-            if tag != b"RGB1":
-                raise ValueError("Unknown request")
-            pixels = wire.receive(conn, wire.size(width, height))
-            if conn.recv(1):
-                raise ValueError("Unexpected request data")
+            width, height, pixels = wire.receive_frame(conn)
             png, summary = self.server.exporter.mark(pixels, width, height)
             conn.sendall(wire.RESPONSE.pack(b"PNG1", len(summary), len(png)))
             conn.sendall(summary)
@@ -115,7 +110,17 @@ class LocalServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
 
     def process_request(self, request, address):
         if not self.slots.acquire(blocking=False):
-            self.shutdown_request(request)
+            try:
+                # Clients request admission before sending their pixels.
+                request.settimeout(.2)
+                tag, _, _ = wire.REQUEST.unpack(wire.receive(request, wire.REQUEST.size))
+                if tag == b"RGB2":
+                    request.sendall(wire.ADMISSION.pack(b"BUSY"))
+                    logging.info("Export declined: both request slots busy")
+            except (OSError, ValueError):
+                pass
+            finally:
+                self.shutdown_request(request)
             return
         try:
             super().process_request(request, address)
