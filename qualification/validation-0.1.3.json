@@ -1,0 +1,142 @@
+{
+  "status": "passed",
+  "adapter_version": "0.1.3",
+  "sdk_version": "0.7.3b2",
+  "comfy_version": "0.45.0",
+  "comfy_commit": "989d93d0d968e704c589ce0146bb18c77f6b50cc",
+  "qualified_commit": "41fec0184cb2fc0fdffa1ca9683efa87ee43ecd3",
+  "sdk_image": "sha256:52b0b95eb77f030ec0ddb1f5ec5f1a0c37b77dd3b33f0d43c0b84e1f08b4922f",
+  "bridge_tests": 17,
+  "outputs": [
+    {
+      "workflow": "image-api.json",
+      "requested_profile": null,
+      "configuration": "default path",
+      "export_s": 5.71,
+      "sdk_version": "0.7.3b2",
+      "sha256": "a5492c261e0fd73dbd9e2241acddc518168219ebc3533f2aecdbad359a888d7c",
+      "watermark_id": "014d0952120eb06d",
+      "c2pa_signature": "valid",
+      "asset_binding": "valid",
+      "issuer_trust": "untrusted",
+      "short_receipt_published": true,
+      "full_receipt_in_kit": true
+    },
+    {
+      "workflow": "video-api.json",
+      "requested_profile": "economy_5s",
+      "configuration": "default path",
+      "export_s": 4.02,
+      "sdk_version": "0.7.3b2",
+      "sha256": "4ed10e90c31daaa804846192a90bf1024577be820a50ac483614c44e837e9472",
+      "watermark_id": "014d0301860d1410",
+      "c2pa_signature": "valid",
+      "asset_binding": "valid",
+      "issuer_trust": "untrusted",
+      "short_receipt_published": true,
+      "full_receipt_in_kit": true
+    },
+    {
+      "workflow": "video-api.json",
+      "requested_profile": "economy_2s",
+      "configuration": "default path",
+      "export_s": 4.52,
+      "sdk_version": "0.7.3b2",
+      "sha256": "e9d2088d88f51379a8211b96b02e0ff61922f0bc4ad02ef6179d7778a67644c2",
+      "watermark_id": "014d7b1d81793c4d",
+      "c2pa_signature": "valid",
+      "asset_binding": "valid",
+      "issuer_trust": "untrusted",
+      "short_receipt_published": true,
+      "full_receipt_in_kit": true
+    },
+    {
+      "workflow": "video-api.json",
+      "requested_profile": "resilient",
+      "configuration": "default path",
+      "export_s": 21.08,
+      "sdk_version": "0.7.3b2",
+      "sha256": "47b8a440b20dec2e1216f8a157a596ed0395ef45fbf342c335bfdbeac439cebe",
+      "watermark_id": "014d26c18aab6e31",
+      "c2pa_signature": "valid",
+      "asset_binding": "valid",
+      "issuer_trust": "untrusted",
+      "short_receipt_published": true,
+      "full_receipt_in_kit": true
+    },
+    {
+      "workflow": "saved-file-api.json",
+      "requested_profile": "economy_5s",
+      "configuration": "default path",
+      "export_s": 3.56,
+      "sdk_version": "0.7.3b2",
+      "sha256": "7fffb3091696431155d31641e9cb1bd22a865acfd646b93c192c76eb936a9108",
+      "watermark_id": "014d802bafd42551",
+      "c2pa_signature": "valid",
+      "asset_binding": "valid",
+      "issuer_trust": "untrusted",
+      "short_receipt_published": true,
+      "full_receipt_in_kit": true
+    },
+    {
+      "workflow": "image-api.json",
+      "requested_profile": null,
+      "configuration": "ARIADNE_COMFY_CONFIG",
+      "export_s": 5.22,
+      "sdk_version": "0.7.3b2",
+      "sha256": "333dd43a521d20863969e9c2b36eea92b6e77381bb69e87e5b7bfaa523108632",
+      "watermark_id": "014d73abd6449374",
+      "c2pa_signature": "valid",
+      "asset_binding": "valid",
+      "issuer_trust": "untrusted",
+      "short_receipt_published": true,
+      "full_receipt_in_kit": true
+    }
+  ],
+  "expected_failures": [
+    {
+      "case": "missing_config",
+      "workflow": "image-api.json",
+      "status": "error"
+    },
+    {
+      "case": "bad_image",
+      "workflow": "image-api.json",
+      "status": "error"
+    }
+  ],
+  "runner_environment": {
+    "marker_variables_set_for_comfyui": [
+      "HF_TOKEN",
+      "AWS_SECRET_ACCESS_KEY",
+      "DOCKER_AUTH_CONFIG"
+    ],
+    "docker_calls_recorded": 7,
+    "marker_received": false,
+    "names_received": [
+      "ARIADNE_KIT_EXPECTED_SDK",
+      "CUDA_VISIBLE_DEVICES",
+      "HOME",
+      "LANG",
+      "LOGNAME",
+      "PATH",
+      "PYTHONNOUSERSITE",
+      "USER",
+      "XDG_RUNTIME_DIR"
+    ]
+  },
+  "cli_runner": {
+    "scope": "bridge.py inside the SDK container, without ComfyUI",
+    "exports": [
+      "png",
+      "mp4"
+    ],
+    "c2pa_signature": "valid",
+    "marker_received": false
+  },
+  "source_hashes": {
+    "__init__.py": "01001fde192b3d3ca59dd656f46726861f3d71aa60f1722d2949fd5791a6384b",
+    "nodes.py": "189651680e00b20316ef5885cbd1391a8d058e3174621a4a2056d625eda94b28",
+    "bridge.py": "392233fad216ec7defeac94f73abfe748854a73beb2ad9764c44127794d492bc"
+  }
+}

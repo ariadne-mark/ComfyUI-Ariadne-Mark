@@ -66,4 +66,38 @@ each recovered the expected watermark ID and reported a valid C2PA signature
 and asset binding. All files used development identities and deterministic
 fixtures.
 
-`source-hashes.json` now identifies the qualified 0.1.2 implementation.
+At that release `source-hashes.json` identified the qualified 0.1.2 implementation.
+
+## Adapter 0.1.3 · 24 December 2026
+
+See [the 0.1.3 validation record](validation-0.1.3.json). The runner now gets
+an explicit list of environment variables, and ComfyUI's output folder gets a
+short receipt. The full SDK receipt stays in the private kit. `nodes.py` and
+`__init__.py` are unchanged from 0.1.1.
+
+A new ComfyUI 0.45.0 installation ran on Linux x86-64 with CPU wheels.
+`scripts/setup.sh` ran in a home directory that had no kit or configuration.
+The SDK image build reused the host's Docker cache.
+
+- 17 bridge tests passed. Three are new: the short and full receipts, the CLI
+  runner's environment and the Docker connection settings.
+- The real ComfyUI queue exported a PNG, an MP4 with each of the three video
+  profiles and a saved MP4 from the default configuration path, and a PNG
+  through `ARIADNE_COMFY_CONFIG`.
+- With no configuration, and with an image ID that Docker does not have, the
+  job failed and published nothing.
+- Each published receipt had only the short field set. Its values matched the
+  full receipt in the kit.
+- ComfyUI ran with harmless marker values in `HF_TOKEN`,
+  `AWS_SECRET_ACCESS_KEY` and `DOCKER_AUTH_CONFIG`. A wrapper recorded the
+  environment of all seven Docker calls; no marker reached them.
+- The CLI runner was checked with the real SDK inside its container, without
+  ComfyUI: `bridge.py` exported a PNG and an MP4 with valid signatures.
+
+All six files downloaded through ComfyUI matched their receipts. A separate
+offline SDK container, given only the exported file, and the hosted Verifier
+each recovered the expected watermark ID and reported a valid C2PA signature
+and asset binding. All files used development identities and deterministic
+fixtures. Production signing was not part of this run.
+
+`source-hashes.json` now identifies the qualified 0.1.3 implementation.
