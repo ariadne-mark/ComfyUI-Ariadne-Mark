@@ -158,10 +158,7 @@ tar -xzf "$DATA_DIR/downloads/$SOURCE_ARCHIVE" -C "$WORK"
 tar -xzf "$DATA_DIR/downloads/$SAMPLE_ARCHIVE" -C "$WORK"
 
 say 'Building the local SDK image (the first build compiles FFmpeg and can take a while)'
-# BuildKit's default provenance attestation records the build time, so a fully
-# cached rebuild would still get a new image ID and rewrite the configuration.
-BUILDX_NO_DEFAULT_ATTESTATIONS=1 \
-  docker build --platform linux/amd64 --iidfile "$WORK/image.id" "$WORK/ariadne_mark-$SDK_VERSION"
+docker build --platform linux/amd64 --iidfile "$WORK/image.id" "$WORK/ariadne_mark-$SDK_VERSION"
 IMAGE=$(cat "$WORK/image.id")
 case "$IMAGE" in
   sha256:????????????????????????????????????????????????????????????????) ;;
