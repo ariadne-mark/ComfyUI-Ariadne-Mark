@@ -130,21 +130,23 @@ For an already qualified, separate Linux SDK environment, use:
 }
 ```
 
+The runner does not inherit ComfyUI's whole environment, which may hold tokens for other services. It gets basic variables such as `PATH` and `HOME`, plus Docker connection settings for the Docker runner, or cache, model and certificate paths for the CLI runner. The exact list is `RUNNER_ENV` in [bridge.py](bridge.py).
+
 SDK models, signer material, timestamps and registry stay in the kit. This plugin does not issue production certificates or enroll a C2PA product. A development kit produces development-signed outputs.
 
 ### Comfy Registry status
 
-**24 December 2026.** Comfy Registry lists adapter versions **0.1.1** and **0.1.0**. Its automated checks mark both as **Flagged**, and ComfyUI Manager applies its own security policy to flagged versions. Install from this repository as shown in [Quick start](#quick-start). Version 0.1.0 requires the older SDK 0.7.3a4. The Registry package does not contain `scripts/`, so clone the repository to use the setup script. [Comfy Registry](https://registry.comfy.org/nodes/ariadne-mark-nodes) · [Test records](qualification/README.md)
+**24 December 2026.** Comfy Registry lists adapter versions **0.1.2**, **0.1.1** and **0.1.0**. It marks 0.1.1 and 0.1.0 as **Flagged**; 0.1.2 was still under review when it was published. ComfyUI Manager applies its own security policy to flagged versions. Install from this repository as shown in [Quick start](#quick-start). Version 0.1.0 requires the older SDK 0.7.3a4. The Registry package does not contain `scripts/`, so clone the repository to use the setup script. [Comfy Registry](https://registry.comfy.org/nodes/ariadne-mark-nodes) · [Test records](qualification/README.md)
 
 The tested environment is **ComfyUI 0.45.0 on Linux x86-64 with CPU marking**. The adapter uses Comfy's native V3 extension API and the Docker runner requests `linux/amd64`. It uses the **Ariadne Mark 0.7.3b2** SDK in an isolated process. It does not install another Torch, replace ComfyUI's dependencies, change watermark algorithms or download models at execution time.
 
 ### Files, failures and resource use
 
-Outputs live under `ComfyUI/output/ariadne/<prefix>_<job>/` with `.receipt.json` and an `export.json` index. The adapter waits for a successful SDK batch and checks each receipt/hash before publishing that directory. Missing configuration, SDK failure, timeout or a changed output raises an error: there is no original-file fallback.
+Outputs live under `ComfyUI/output/ariadne/<prefix>_<job>/` with a short `.receipt.json` for each file and an `export.json` index. ComfyUI serves this folder over HTTP, so the short receipt holds only the watermark ID, asset ID, SHA-256, SDK version, video profile and status flags. The full SDK receipt stays in the private kit under `.comfy-jobs/<job>/receipts/`. The adapter waits for a successful SDK batch and checks each receipt/hash before publishing that directory. Missing configuration, SDK failure, timeout or a changed output raises an error: there is no original-file fallback.
 
 One isolated SDK process handles the image batch. Models are reused **within that batch**, not across separate node executions; do not apply resident-worker SDK timings to a cold node call. The Docker runner is bounded to 2 CPU/4 GiB, with a configurable 10–3600 s deadline. No Comfy model/GPU configuration is modified. Concurrent use of the same kit returns a busy error after five seconds rather than launching overlapping exporters.
 
-Generated inputs and successful intermediate media are removed; the kit registry/manifests persist. Private job logs and failed SDK outputs remain under the kit for operator troubleshooting and retention. Apply your own cleanup policy to those adapter-owned jobs; never remove signing keys or registry state as a cache cleanup.
+Generated inputs and successful intermediate media are removed; the kit registry/manifests persist. Private job logs, full receipts and failed SDK outputs remain under the kit for operator troubleshooting and retention. Apply your own cleanup policy to those adapter-owned jobs; never remove signing keys or registry state as a cache cleanup.
 
 ### Examples, catalogue and contributing
 
@@ -152,7 +154,7 @@ Generated inputs and successful intermediate media are removed; the kit registry
 
 [Registry package](https://registry.comfy.org/nodes/ariadne-mark-nodes) · [Publisher](https://registry.comfy.org/publishers/ariadne-mark) · [Publishing run for 0.1.0](https://github.com/ariadne-mark/ComfyUI-Ariadne-Mark/actions/runs/43841364387).
 
-Version 0.1.1 was published from commit `511012a32d6197a21ea9a448ef75086188d0389f`; `qualification/validation-0.1.1.json` records its qualified node files. Version 0.1.0 was published from `6a118f960cef359ab2e8e23845e45d51c4f67dc6`. Later documentation changes in this repository do not replace those immutable packages. Registry availability is not a Comfy Cloud compatibility qualification.
+Version 0.1.2 was published from commit `ea0294af67407ac4e562a60c5ff18de05b74d4d4`; `qualification/validation-0.1.2.json` records its qualified node files. Version 0.1.1 was published from commit `511012a32d6197a21ea9a448ef75086188d0389f`; `qualification/validation-0.1.1.json` records its qualified node files. Version 0.1.0 was published from `6a118f960cef359ab2e8e23845e45d51c4f67dc6`. Later documentation changes in this repository do not replace those immutable packages. Registry availability is not a Comfy Cloud compatibility qualification.
 
 Maintainers publish deliberately using the manual **Publish Comfy Registry** GitHub workflow. The scoped publisher key is stored as the repository secret `REGISTRY_ACCESS_TOKEN`; it is never put into node widgets, workflows, command-line arguments or source files.
 

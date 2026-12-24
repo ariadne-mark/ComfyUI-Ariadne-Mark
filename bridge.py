@@ -17,6 +17,16 @@ from filelock import FileLock, Timeout
 SDK_VERSION = '0.7.3b2'
 PROFILES = ('economy_5s', 'economy_2s', 'resilient')
 
+# ComfyUI's environment may hold tokens for other services. The runner gets only these.
+RUNNER_ENV = {
+    'docker': ('PATH', 'HOME', 'USER', 'LOGNAME', 'LANG', 'LC_ALL', 'LC_CTYPE', 'TMPDIR', 'XDG_RUNTIME_DIR', 'XDG_CONFIG_HOME',
+               'DOCKER_HOST', 'DOCKER_CONTEXT', 'DOCKER_CONFIG', 'DOCKER_CERT_PATH', 'DOCKER_TLS_VERIFY', 'DOCKER_API_VERSION'),
+    'cli': ('PATH', 'HOME', 'USER', 'LOGNAME', 'LANG', 'LC_ALL', 'LC_CTYPE', 'TMPDIR', 'XDG_CACHE_HOME',
+            'ARIADNE_VIDEO_DATA', 'ARIADNE_VIDEOSEAL_MODEL', 'SSL_CERT_FILE', 'SSL_CERT_DIR'),
+}
+# ComfyUI serves its output folder over HTTP. The full SDK receipt stays in the private kit.
+PUBLIC_RECEIPT = ('schema_version', 'sdk_version', 'asset_id', 'token', 'sha256', 'registry_recorded', 'development_identity')
+
 
 def _unique_object(pairs):
     result = {}
@@ -93,6 +103,20 @@ def creation_time(value):
     return created.isoformat()
 
 
+def runner_environment(kind):
+    env = {name: os.environ[name] for name in RUNNER_ENV[kind] if name in os.environ}
+    env.update(ARIADNE_KIT_EXPECTED_SDK=SDK_VERSION, CUDA_VISIBLE_DEVICES='', PYTHONNOUSERSITE='1')
+    return env
+
+
+def public_receipt(receipt):
+    public = {name: receipt[name] for name in PUBLIC_RECEIPT if name in receipt}
+    profile = (receipt.get('video') or {}).get('profile')
+    if profile:
+        public['video'] = {'profile': profile}
+    return public
+
+
 def digest(path):
     h = hashlib.sha256()
     with Path(path).open('rb') as stream:
@@ -114,6 +138,7 @@ class ExportJob:
         self.created_at = creation_time(created_at)
         self.profile = video_profile
         self.audio = audio_kind
+        self.env = runner_environment(config['runner']['kind'])
         self.id = uuid.uuid4().hex
         self.relative = Path('comfy')/self.id
         self.inputs = self.kit/'inputs'/self.relative
@@ -147,7 +172,7 @@ class ExportJob:
         try:
             if self.config['runner']['kind'] == 'docker':
                 subprocess.run(self.config['runner']['command']+['rm', '-f', 'ariadne-comfy-'+self.id],
-                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20, check=False)
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=self.env, timeout=20, check=False)
         finally:
             if process.poll() is None:
                 try:
@@ -166,14 +191,10 @@ class ExportJob:
         if not 1 <= len(self.jobs) <= 1000:
             raise ValueError('SDK batches support 1–1000 files')
         (self.private/'batch.json').write_text(json.dumps({'schema_version': 1, 'jobs': self.jobs})+'\n')
-        env = dict(os.environ)
-        env.pop('PYTHONPATH', None)
-        env.pop('VIRTUAL_ENV', None)
-        env.update(ARIADNE_KIT_EXPECTED_SDK=SDK_VERSION, CUDA_VISIBLE_DEVICES='', PYTHONNOUSERSITE='1')
         lock = FileLock(str(self.kit/'.comfy-export.lock'))
         try:
             with lock.acquire(timeout=5), (self.private/'stdout.log').open('w') as out, (self.private/'stderr.log').open('w') as err:
-                process = subprocess.Popen(self.command(), stdout=out, stderr=err, env=env, start_new_session=(os.name == 'posix'))
+                process = subprocess.Popen(self.command(), stdout=out, stderr=err, env=self.env, start_new_session=(os.name == 'posix'))
                 try:
                     code = process.wait(timeout=self.config['timeout_seconds'])
                 except BaseException:
@@ -199,6 +220,9 @@ class ExportJob:
                     or receipt.get('sha256') != digest(source)):
                 raise RuntimeError('SDK receipt/file mismatch; no Comfy output published. Job '+self.id)
             prepared.append((source, receipt_file, receipt))
+        (self.private/'receipts').mkdir(mode=0o700)
+        for _, receipt_file, _ in prepared:
+            shutil.copyfile(receipt_file, self.private/'receipts'/receipt_file.name)
         parent = self.output_root/'ariadne'
         parent.mkdir(parents=True, exist_ok=True)
         if not parent.resolve().is_relative_to(self.output_root):
@@ -213,10 +237,10 @@ class ExportJob:
                 shutil.copyfile(source, target)
                 if digest(target) != receipt['sha256']:
                     raise RuntimeError('Output changed during copy')
-                shutil.copyfile(receipt_file, staging/receipt_file.name)
+                (staging/receipt_file.name).write_text(json.dumps(public_receipt(receipt), indent=2)+'\n')
                 results.append({'filename':source.name, 'subfolder':'ariadne/'+folder, 'type':'output',
                                 'sha256':receipt['sha256'], 'token':receipt['token'], 'receipt':receipt_file.name,
-                                'sdk_version':SDK_VERSION, 'video_profile':receipt.get('video',{}).get('profile')})
+                                'sdk_version':SDK_VERSION, 'video_profile':(receipt.get('video') or {}).get('profile')})
             (staging/'export.json').write_text(json.dumps({'schema_version':1,'files':results},indent=2)+'\n')
             os.replace(staging, final)
         finally:
@@ -230,6 +254,6 @@ def export_job(config, output_root, **options):
     try:
         yield job
     finally:
-        # Only generated staging inputs are transient. Logs and SDK outputs stay
-        # in the private kit for an operator's explicit retention policy.
+        # Only generated staging inputs are transient. Logs, full receipts and failed
+        # outputs stay in the private kit for an operator's explicit retention policy.
         shutil.rmtree(job.inputs)
