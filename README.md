@@ -42,7 +42,7 @@ Stop ComfyUI before you begin.
 
    The script downloads the SDK 0.7.3b2 release, checks it against pinned SHA-256 values, builds the Docker image locally, creates a private development kit outside ComfyUI and writes the configuration. It does not use `sudo` and never replaces an existing kit. To check your machine without changing anything, run it with `--check`.
 
-   The first build compiles FFmpeg and downloads the watermark models, so give it time. One measured setup on our test server took about seven and a half minutes with a warm Docker cache.
+   The first build compiles FFmpeg and downloads the watermark models, so give it time. On our test server with 2 vCPUs, a full setup with an empty Docker build cache took about seven and a half minutes. A slower connection or CPU will need longer. Running the script again takes seconds.
 
 3. **Start ComfyUI** with the line the script prints at the end:
 
