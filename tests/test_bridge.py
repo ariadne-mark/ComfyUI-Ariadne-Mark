@@ -17,14 +17,15 @@ spec.loader.exec_module(bridge)
 FAKE = '''import json,sys,os,hashlib,subprocess,time
 from pathlib import Path
 root=Path(sys.argv[-2]);batch=json.loads(Path(sys.argv[-1]).read_text())
-mode=os.environ.get('ARIADNE_TEST_MODE','ok')
+mode=(root/'test-mode').read_text() if (root/'test-mode').is_file() else 'ok'
+(root/'child-env.json').write_text(json.dumps(dict(os.environ)))
 if mode=='timeout':
  child=subprocess.Popen([sys.executable,'-c','import time; time.sleep(90)'])
  (root/'child-pid').write_text(str(child.pid));time.sleep(90)
 for i,row in enumerate(batch['jobs']):
  source=root/'inputs'/row['source'];dest=root/'outputs'/row['destination'];dest.parent.mkdir(parents=True,exist_ok=True)
  data=source.read_bytes()+b'-marked';dest.write_bytes(data)
- receipt={'sdk_version':os.environ['ARIADNE_KIT_EXPECTED_SDK'],'registry_recorded':True,'sha256':hashlib.sha256(data).hexdigest(),'token':'014d000000000001'}
+ receipt={'sdk_version':os.environ['ARIADNE_KIT_EXPECTED_SDK'],'registry_recorded':True,'sha256':hashlib.sha256(data).hexdigest(),'token':'014d000000000001','asset_id':'asset-1','development_identity':True,'verification':{'c2pa':{'record':{'publisher':'Private Studio'}}},'video':{'profile':'economy_5s','watermark_stats':{'frames':4}}}
  if mode=='bad-receipt':receipt['sha256']='0'*64
  dest.with_name(dest.name+'.receipt.json').write_text(json.dumps(receipt))
  if mode=='partial-failure':sys.exit(2)
@@ -49,6 +50,8 @@ class BridgeTests(unittest.TestCase):
 
     def tearDown(self):
         self.env.stop();self.temp.cleanup()
+
+    def mode(self,name):(self.kit/'test-mode').write_text(name)
 
     def load(self):return bridge.read_config(self.output,self.scratch,self.input)
 
@@ -110,27 +113,52 @@ class BridgeTests(unittest.TestCase):
             self.assertTrue(final.with_name(final.name+'.receipt.json').is_file())
         self.assertTrue((self.kit/'.comfy-jobs'/job.id/'stdout.log').is_file())
 
+    def test_published_receipt_is_short_and_full_one_stays_private(self):
+        with bridge.export_job(self.load(),self.output,prefix='Test',created_at='') as job:
+            p=job.inputs/'a.mp4';p.write_bytes(b'original');job.add(p);row,=job.run()
+        folder=self.output/row['subfolder'];public=json.loads((folder/row['receipt']).read_text())
+        self.assertEqual({'sdk_version','asset_id','token','sha256','registry_recorded','development_identity','video'},set(public))
+        self.assertEqual({'profile':'economy_5s'},public['video'])
+        self.assertEqual(row['sha256'],public['sha256']);self.assertEqual(row['token'],public['token'])
+        for file in folder.iterdir():self.assertNotIn(b'Private Studio',file.read_bytes())
+        full=json.loads((self.kit/'.comfy-jobs'/job.id/'receipts'/row['receipt']).read_text())
+        self.assertEqual('Private Studio',full['verification']['c2pa']['record']['publisher'])
+
+    def test_runner_does_not_receive_unrelated_variables(self):
+        secrets={'HF_TOKEN':'secret-value','AWS_SECRET_ACCESS_KEY':'secret-value','PYTHONPATH':'/secret-value','DOCKER_HOST':'secret-value'}
+        with patch.dict(os.environ,secrets):
+            with bridge.export_job(self.load(),self.output,prefix='Test',created_at='') as job:
+                p=job.inputs/'a.png';p.write_bytes(b'original');job.add(p);job.run()
+        child=json.loads((self.kit/'child-env.json').read_text())
+        self.assertNotIn('secret-value',json.dumps(child))
+        self.assertEqual(os.environ['PATH'],child['PATH']);self.assertEqual(bridge.SDK_VERSION,child['ARIADNE_KIT_EXPECTED_SDK'])
+
+    def test_docker_runner_keeps_only_docker_connection_settings(self):
+        with patch.dict(os.environ,{'DOCKER_HOST':'unix:///run/user/1000/docker.sock','DOCKER_AUTH_CONFIG':'secret-value','HF_TOKEN':'secret-value'}):
+            env=bridge.runner_environment('docker')
+        self.assertEqual('unix:///run/user/1000/docker.sock',env['DOCKER_HOST']);self.assertNotIn('secret-value',env.values())
+
     def test_partial_sdk_failure_publishes_no_batch(self):
-        with patch.dict(os.environ,{'ARIADNE_TEST_MODE':'partial-failure'}):
-            with bridge.export_job(self.load(),self.output,prefix='fail',created_at='') as job:
-                p=job.inputs/'a.png';p.write_bytes(b'original');job.add(p)
-                with self.assertRaisesRegex(RuntimeError,'no Comfy output'):job.run()
+        self.mode('partial-failure')
+        with bridge.export_job(self.load(),self.output,prefix='fail',created_at='') as job:
+            p=job.inputs/'a.png';p.write_bytes(b'original');job.add(p)
+            with self.assertRaisesRegex(RuntimeError,'no Comfy output'):job.run()
         self.assertEqual([],list(self.output.iterdir()))
         self.assertTrue((job.outputs/'a.png').is_file())
 
     def test_changed_receipt_publishes_nothing(self):
-        with patch.dict(os.environ,{'ARIADNE_TEST_MODE':'bad-receipt'}):
-            with bridge.export_job(self.load(),self.output,prefix='fail',created_at='') as job:
-                p=job.inputs/'a.png';p.write_bytes(b'original');job.add(p)
-                with self.assertRaisesRegex(RuntimeError,'mismatch'):job.run()
+        self.mode('bad-receipt')
+        with bridge.export_job(self.load(),self.output,prefix='fail',created_at='') as job:
+            p=job.inputs/'a.png';p.write_bytes(b'original');job.add(p)
+            with self.assertRaisesRegex(RuntimeError,'mismatch'):job.run()
         self.assertEqual([],list(self.output.iterdir()))
 
     def test_timeout_terminates_worker_process_group(self):
         config=self.load();config['timeout_seconds']=0.4
-        with patch.dict(os.environ,{'ARIADNE_TEST_MODE':'timeout'}):
-            with bridge.export_job(config,self.output,prefix='timeout',created_at='') as job:
-                p=job.inputs/'a.png';p.write_bytes(b'original');job.add(p)
-                with self.assertRaises(subprocess.TimeoutExpired):job.run()
+        self.mode('timeout')
+        with bridge.export_job(config,self.output,prefix='timeout',created_at='') as job:
+            p=job.inputs/'a.png';p.write_bytes(b'original');job.add(p)
+            with self.assertRaises(subprocess.TimeoutExpired):job.run()
         self.assertEqual([],list(self.output.iterdir()))
         pid=int((self.kit/'child-pid').read_text());proc=Path('/proc')/str(pid)/'stat'
         for _ in range(20):
