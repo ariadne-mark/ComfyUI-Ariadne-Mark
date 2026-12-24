@@ -44,12 +44,7 @@ Stop ComfyUI before you begin.
 
    The first build compiles FFmpeg and downloads the watermark models, so give it time. One measured setup on our test server took about seven and a half minutes with a warm Docker cache.
 
-3. **Start ComfyUI** with the line the script prints at the end:
-
-   ```sh
-   export ARIADNE_COMFY_CONFIG="$HOME/.config/ariadne-comfy/config.json"
-   python main.py
-   ```
+3. **Start ComfyUI** as the same user. The node finds its configuration in `~/.config/ariadne-comfy/config.json` by itself. Set `ARIADNE_COMFY_CONFIG` only when you keep the file somewhere else.
 
 4. **Run the example.** Drop `examples/image-workflow.json` onto the canvas and queue it. The marked PNG and its receipt appear under `ComfyUI/output/ariadne/`. Upload that exact PNG to the [public Verifier](https://ariadnemark.xyz/verify/) and compare the recovered ID with `token` in the receipt.
 
@@ -116,7 +111,7 @@ Use Linux x86-64, Docker Engine and at least 10 GiB of free disk space. The Dock
      --publisher 'Example Studio' --system 'ComfyUI' --system-version '1'
    ```
 
-4. Copy `ariadne-comfy.example.json` to a private location. Set `kit_directory` to the absolute path of `kit-b2` and `runner.image` to the image ID. Set `ARIADNE_COMFY_CONFIG` to the absolute path of this configuration file before starting ComfyUI. For an existing deployment, keep the original kit and follow the SDK upgrade guidance for your data and signing identity. [SDK kit guide](https://ariadnemark.xyz/docs/deployment-kit/)
+4. Copy `ariadne-comfy.example.json` to a private location. Set `kit_directory` to the absolute path of `kit-b2` and `runner.image` to the image ID. Save it as `~/.config/ariadne-comfy/config.json`, or set `ARIADNE_COMFY_CONFIG` to its absolute path before starting ComfyUI. For an existing deployment, keep the original kit and follow the SDK upgrade guidance for your data and signing identity. [SDK kit guide](https://ariadnemark.xyz/docs/deployment-kit/)
 
 For the first run, extract `ariadne-samples/input.png` and save it as `ComfyUI/input/ariadne-unmarked.png`. Open `examples/image-workflow.json` on the canvas. For MP4, the [video example](examples/README.md) uses the same image to create a short clip. Upload the exact saved PNG or MP4 to the [public Verifier](https://ariadnemark.xyz/verify/) and compare the recovered ID with `token` in the receipt. A development kit produces a valid development signature. The public Verifier reports the issuer's trust separately.
 
