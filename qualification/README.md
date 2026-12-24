@@ -38,4 +38,32 @@ fixtures.
 The first-export timing is one measured server run. The setup used parallel
 downloads and the host's existing Docker cache. The measurements include
 neither a manual browser install nor public Registry review.
-`source-hashes.json` now identifies the qualified 0.1.1 implementation.
+At that release `source-hashes.json` identified the qualified 0.1.1 implementation.
+
+## Adapter 0.1.2 · 24 December 2026
+
+See [the 0.1.2 validation record](validation-0.1.2.json). The adapter now
+reads `~/.config/ariadne-comfy/config.json` when `ARIADNE_COMFY_CONFIG` is not
+set. `nodes.py` and `__init__.py` are unchanged from 0.1.1.
+
+The node was cloned into a ComfyUI 0.45.0 installation on Linux x86-64 with CPU
+wheels. `scripts/setup.sh` built the SDK image, created a development kit and
+wrote the configuration in a home directory that had none. The build reused
+the host's Docker cache. ComfyUI was then started without the variable.
+
+- 14 bridge tests passed. Four cover the default path: it is found without
+  the variable, the variable overrides it, a relative `XDG_CONFIG_HOME` is
+  ignored, and the file cannot live in a folder that ComfyUI serves.
+- The real ComfyUI queue exported a PNG, an MP4 with each of the three video
+  profiles and a saved MP4 from the default path.
+- With no file at the default path, a PNG exported through the variable.
+- With neither, and with an image ID that Docker does not have, the job failed
+  and published nothing.
+
+All six files downloaded through ComfyUI matched their receipts. A separate
+offline SDK container, given only the exported file, and the hosted Verifier
+each recovered the expected watermark ID and reported a valid C2PA signature
+and asset binding. All files used development identities and deterministic
+fixtures.
+
+`source-hashes.json` now identifies the qualified 0.1.2 implementation.
