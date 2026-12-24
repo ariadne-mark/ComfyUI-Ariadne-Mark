@@ -159,16 +159,19 @@ tar -xzf "$DATA_DIR/downloads/$SOURCE_ARCHIVE" -C "$WORK"
 tar -xzf "$DATA_DIR/downloads/$SAMPLE_ARCHIVE" -C "$WORK"
 
 say 'Building the local SDK image (the first build compiles FFmpeg and can take a while)'
-# BuildKit's default provenance attestation records the build time, so a fully
-# cached rebuild would still get a new image ID and rewrite the configuration.
+# BuildKit's default attestation records the build time, so without this switch a
+# fully cached rebuild gets a new image ID and rewrites the configuration. The tag
+# keeps 'docker image prune' away from the image and gives the ID that this Docker
+# accepts: --iidfile can hold the config digest, which the containerd store rejects.
+IMAGE_TAG="ariadne-comfy-local:$SDK_VERSION"
 BUILDX_NO_DEFAULT_ATTESTATIONS=1 \
-  docker build --platform linux/amd64 --iidfile "$WORK/image.id" "$WORK/ariadne_mark-$SDK_VERSION"
-IMAGE=$(cat "$WORK/image.id")
+  docker build --platform linux/amd64 --tag "$IMAGE_TAG" "$WORK/ariadne_mark-$SDK_VERSION"
+IMAGE=$(docker image inspect --format '{{.Id}}' "$IMAGE_TAG")
 case "$IMAGE" in
   sha256:????????????????????????????????????????????????????????????????) ;;
   *) die "Docker did not report an image ID (got '$IMAGE')." ;;
 esac
-note "Image: $IMAGE"
+note "Image: $IMAGE_TAG ($IMAGE)"
 
 # ------------------------------------------------------------------ 4. kit
 KIT="$DATA_DIR/kit-b2"
