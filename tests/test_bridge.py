@@ -44,7 +44,8 @@ class BridgeTests(unittest.TestCase):
         self.worker.write_text('#!'+sys.executable+'\n'+FAKE);self.worker.chmod(0o755)
         self.config={'schema_version':1,'kit_directory':str(self.kit),'runner':{'kind':'cli','command':[str(self.worker)]},'timeout_seconds':10}
         self.config_file=self.root/'adapter.local.json';self.config_file.write_text(json.dumps(self.config))
-        self.env=patch.dict(os.environ,{'ARIADNE_COMFY_CONFIG':str(self.config_file)},clear=False);self.env.start()
+        self.xdg=self.root/'xdg-config'
+        self.env=patch.dict(os.environ,{'ARIADNE_COMFY_CONFIG':str(self.config_file),'XDG_CONFIG_HOME':str(self.xdg)},clear=False);self.env.start()
 
     def tearDown(self):
         self.env.stop();self.temp.cleanup()
@@ -54,6 +55,29 @@ class BridgeTests(unittest.TestCase):
     def test_missing_config_fails(self):
         with patch.dict(os.environ,{'ARIADNE_COMFY_CONFIG':''}):
             with self.assertRaisesRegex(ValueError,'ARIADNE_COMFY_CONFIG'):self.load()
+
+    def test_default_config_is_found_without_the_variable(self):
+        default=self.xdg/'ariadne-comfy'/'config.json';default.parent.mkdir(parents=True)
+        default.write_text(json.dumps(self.config))
+        with patch.dict(os.environ,{'ARIADNE_COMFY_CONFIG':''}):
+            self.assertEqual(self.load()['kit_directory'],self.kit.resolve())
+
+    def test_variable_overrides_default_config(self):
+        default=self.xdg/'ariadne-comfy'/'config.json';default.parent.mkdir(parents=True)
+        default.write_text('{"schema_version":2}')
+        self.assertEqual(self.load()['kit_directory'],self.kit.resolve())
+
+    def test_relative_xdg_config_home_is_ignored(self):
+        home=self.root/'home';default=home/'.config'/'ariadne-comfy'/'config.json';default.parent.mkdir(parents=True)
+        default.write_text(json.dumps(self.config))
+        with patch.dict(os.environ,{'ARIADNE_COMFY_CONFIG':'','XDG_CONFIG_HOME':'relative','HOME':str(home)}):
+            self.assertEqual(self.load()['kit_directory'],self.kit.resolve())
+
+    def test_default_config_cannot_live_in_served_input(self):
+        default=self.input/'ariadne-comfy'/'config.json';default.parent.mkdir(parents=True)
+        default.write_text(json.dumps(self.config))
+        with patch.dict(os.environ,{'ARIADNE_COMFY_CONFIG':'','XDG_CONFIG_HOME':str(self.input)}):
+            with self.assertRaisesRegex(ValueError,'separate'):self.load()
 
     def test_private_kit_cannot_live_in_served_output(self):
         self.config['kit_directory']=str(self.output)

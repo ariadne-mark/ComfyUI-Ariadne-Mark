@@ -44,12 +44,7 @@ Stop ComfyUI before you begin.
 
    The first build compiles FFmpeg and downloads the watermark models, so give it time. On our test server with 2 vCPUs, a full setup with an empty Docker build cache took about seven and a half minutes. A slower connection or CPU will need longer. Running the script again takes seconds.
 
-3. **Start ComfyUI** with the line the script prints at the end:
-
-   ```sh
-   export ARIADNE_COMFY_CONFIG="$HOME/.config/ariadne-comfy/config.json"
-   python main.py
-   ```
+3. **Start ComfyUI** as the same user. The node finds its configuration in `~/.config/ariadne-comfy/config.json` by itself. Set `ARIADNE_COMFY_CONFIG` only when you keep the file somewhere else.
 
 4. **Run the example.** Drop `examples/image-workflow.json` onto the canvas and queue it. The marked PNG and its receipt appear under `ComfyUI/output/ariadne/`. Upload that exact PNG to the [public Verifier](https://ariadnemark.xyz/verify/) and compare the recovered ID with `token` in the receipt.
 
@@ -116,7 +111,7 @@ Use Linux x86-64, Docker Engine and at least 10 GiB of free disk space. The Dock
      --publisher 'Example Studio' --system 'ComfyUI' --system-version '1'
    ```
 
-4. Copy `ariadne-comfy.example.json` to a private location. Set `kit_directory` to the absolute path of `kit-b2` and `runner.image` to the image ID. Set `ARIADNE_COMFY_CONFIG` to the absolute path of this configuration file before starting ComfyUI. For an existing deployment, keep the original kit and follow the SDK upgrade guidance for your data and signing identity. [SDK kit guide](https://ariadnemark.xyz/docs/deployment-kit/)
+4. Copy `ariadne-comfy.example.json` to a private location. Set `kit_directory` to the absolute path of `kit-b2` and `runner.image` to the image ID. Save it as `~/.config/ariadne-comfy/config.json`, or set `ARIADNE_COMFY_CONFIG` to its absolute path before starting ComfyUI. For an existing deployment, keep the original kit and follow the SDK upgrade guidance for your data and signing identity. [SDK kit guide](https://ariadnemark.xyz/docs/deployment-kit/)
 
 For the first run, extract `ariadne-samples/input.png` and save it as `ComfyUI/input/ariadne-unmarked.png`. Open `examples/image-workflow.json` on the canvas. For MP4, the [video example](examples/README.md) uses the same image to create a short clip. Upload the exact saved PNG or MP4 to the [public Verifier](https://ariadnemark.xyz/verify/) and compare the recovered ID with `token` in the receipt. A development kit produces a valid development signature. The public Verifier reports the issuer's trust separately.
 
@@ -157,7 +152,7 @@ Generated inputs and successful intermediate media are removed; the kit registry
 
 [Registry package](https://registry.comfy.org/nodes/ariadne-mark-nodes) · [Publisher](https://registry.comfy.org/publishers/ariadne-mark) · [Publishing run for 0.1.0](https://github.com/ariadne-mark/ComfyUI-Ariadne-Mark/actions/runs/43841364387).
 
-Version 0.1.1 was published from commit `511012a32d6197a21ea9a448ef75086188d0389f`; `qualification/source-hashes.json` records its qualified node files. Version 0.1.0 was published from `6a118f960cef359ab2e8e23845e45d51c4f67dc6`. Later documentation changes in this repository do not replace those immutable packages. Registry availability is not a Comfy Cloud compatibility qualification.
+Version 0.1.1 was published from commit `511012a32d6197a21ea9a448ef75086188d0389f`; `qualification/validation-0.1.1.json` records its qualified node files. Version 0.1.0 was published from `6a118f960cef359ab2e8e23845e45d51c4f67dc6`. Later documentation changes in this repository do not replace those immutable packages. Registry availability is not a Comfy Cloud compatibility qualification.
 
 Maintainers publish deliberately using the manual **Publish Comfy Registry** GitHub workflow. The scoped publisher key is stored as the repository secret `REGISTRY_ACCESS_TOKEN`; it is never put into node widgets, workflows, command-line arguments or source files.
 

@@ -1,0 +1,101 @@
+{
+  "status": "passed",
+  "adapter_version": "0.1.2",
+  "sdk_version": "0.7.3b2",
+  "comfy_version": "0.45.0",
+  "comfy_commit": "989d93d0d968e704c589ce0146bb18c77f6b50cc",
+  "qualified_commit": "f26cbcb15fb6ab1ada19c0069fec2a592433557e",
+  "sdk_image": "sha256:52b0b95eb77f030ec0ddb1f5ec5f1a0c37b77dd3b33f0d43c0b84e1f08b4922f",
+  "bridge_tests": 14,
+  "outputs": [
+    {
+      "workflow": "image-api.json",
+      "requested_profile": null,
+      "configuration": "default path",
+      "export_s": 9.2,
+      "sdk_version": "0.7.3b2",
+      "sha256": "c4f6bdd0e569e2f5a0da1052f4dfd02db46b4600535a6446e09fbfdbe96373c7",
+      "watermark_id": "014deefdb6b156ab",
+      "c2pa_signature": "valid",
+      "asset_binding": "valid",
+      "issuer_trust": "untrusted"
+    },
+    {
+      "workflow": "video-api.json",
+      "requested_profile": "economy_5s",
+      "configuration": "default path",
+      "export_s": 6.04,
+      "sdk_version": "0.7.3b2",
+      "sha256": "a03886410bc40498a32763e95f2862a03307f696fdcb1bfb744f736d962addab",
+      "watermark_id": "014d1c7027cbbad3",
+      "c2pa_signature": "valid",
+      "asset_binding": "valid",
+      "issuer_trust": "untrusted"
+    },
+    {
+      "workflow": "video-api.json",
+      "requested_profile": "economy_2s",
+      "configuration": "default path",
+      "export_s": 4.52,
+      "sdk_version": "0.7.3b2",
+      "sha256": "fd7b5ac1f497afa3312af3f36224e4c858ab9f995b1211dea8f5cdb1c6c0ca83",
+      "watermark_id": "014d779aa9e552be",
+      "c2pa_signature": "valid",
+      "asset_binding": "valid",
+      "issuer_trust": "untrusted"
+    },
+    {
+      "workflow": "video-api.json",
+      "requested_profile": "resilient",
+      "configuration": "default path",
+      "export_s": 21.59,
+      "sdk_version": "0.7.3b2",
+      "sha256": "148ee0d7353e49ac2802a4e9c31667bef26370c0d94241c44dc643aabe2e8ca9",
+      "watermark_id": "014d1d5fe4efe513",
+      "c2pa_signature": "valid",
+      "asset_binding": "valid",
+      "issuer_trust": "untrusted"
+    },
+    {
+      "workflow": "saved-file-api.json",
+      "requested_profile": "economy_5s",
+      "configuration": "default path",
+      "export_s": 3.58,
+      "sdk_version": "0.7.3b2",
+      "sha256": "80b5df5b9a96f17006f340cd2940dc2056aed72bbac5b7ad6896b0ee13953580",
+      "watermark_id": "014d221df30579b5",
+      "c2pa_signature": "valid",
+      "asset_binding": "valid",
+      "issuer_trust": "untrusted"
+    },
+    {
+      "workflow": "image-api.json",
+      "requested_profile": null,
+      "configuration": "ARIADNE_COMFY_CONFIG",
+      "export_s": 5.52,
+      "sdk_version": "0.7.3b2",
+      "sha256": "56f29ac658f121ffec1b23b417f9a57f6ed2fc4a8d190d9a64be2c4f32f555c1",
+      "watermark_id": "014df459932062ae",
+      "c2pa_signature": "valid",
+      "asset_binding": "valid",
+      "issuer_trust": "untrusted"
+    }
+  ],
+  "expected_failures": [
+    {
+      "case": "missing_config",
+      "workflow": "image-api.json",
+      "status": "error"
+    },
+    {
+      "case": "bad_image",
+      "workflow": "image-api.json",
+      "status": "error"
+    }
+  ],
+  "source_hashes": {
+    "__init__.py": "01001fde192b3d3ca59dd656f46726861f3d71aa60f1722d2949fd5791a6384b",
+    "nodes.py": "189651680e00b20316ef5885cbd1391a8d058e3174621a4a2056d625eda94b28",
+    "bridge.py": "d4394d2256bd16174e0ef8e3bb688e1e80d388dd8049058af52524d44d681e10"
+  }
+}

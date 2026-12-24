@@ -1,6 +1,6 @@
 [project]
 name = "ariadne-mark-nodes"
-version = "0.1.1"
+version = "0.1.2"
 description = "Export AI-generated images and video with invisible watermarks, C2PA and receipts using your own Ariadne Mark SDK kit."
 requires-python = ">=3.11"
 license = { file = "LICENSE" }

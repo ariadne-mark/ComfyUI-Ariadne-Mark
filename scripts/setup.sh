@@ -21,7 +21,8 @@ MIN_FREE_KIB=$((10 * 1024 * 1024))
 
 NODE_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
 DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/ariadne-comfy"
-CONFIG_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/ariadne-comfy/config.json"
+DEFAULT_CONFIG_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/ariadne-comfy/config.json"
+CONFIG_FILE=$DEFAULT_CONFIG_FILE
 PUBLISHER='Example Studio'
 COMFY_DIR=''
 COMFY_PYTHON=''
@@ -238,8 +239,12 @@ if [ -z "$COMFY_PYTHON" ]; then
   note "     python -m pip install -r \"$NODE_DIR/requirements.txt\""
   step=$((step + 1))
 fi
-note "$step. Start ComfyUI from a terminal where this is set:"
-note "     export ARIADNE_COMFY_CONFIG=\"$CONFIG_FILE\""
+if [ "$CONFIG_FILE" = "$DEFAULT_CONFIG_FILE" ]; then
+  note "$step. Start ComfyUI as '$(id -un)'. The node finds its configuration by itself."
+else
+  note "$step. Start ComfyUI from a terminal where this is set:"
+  note "     export ARIADNE_COMFY_CONFIG=\"$CONFIG_FILE\""
+fi
 step=$((step + 1))
 if [ "$SAMPLE_COPIED" -eq 1 ]; then
   note "$step. Drop examples/image-workflow.json onto the canvas and run it."

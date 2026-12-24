@@ -27,11 +27,22 @@ def _unique_object(pairs):
     return result
 
 
-def read_config(output_root, temp_root, input_root):
+def config_file():
+    """ARIADNE_COMFY_CONFIG wins; otherwise the per-user file scripts/setup.sh writes."""
     name = os.environ.get('ARIADNE_COMFY_CONFIG', '')
-    if not name:
-        raise ValueError('Set ARIADNE_COMFY_CONFIG to your private adapter JSON; see the adapter README.')
-    file = Path(name).expanduser().resolve()
+    if name:
+        return Path(name)
+    base = os.environ.get('XDG_CONFIG_HOME', '')
+    base = Path(base) if base and Path(base).is_absolute() else Path('~/.config')
+    return base/'ariadne-comfy'/'config.json'
+
+
+def read_config(output_root, temp_root, input_root):
+    explicit = bool(os.environ.get('ARIADNE_COMFY_CONFIG', ''))
+    file = config_file().expanduser().resolve()
+    if not explicit and not file.is_file():
+        raise ValueError('No adapter configuration found. Run scripts/setup.sh from the adapter repository, '
+                         'or set ARIADNE_COMFY_CONFIG to your private adapter JSON; see the adapter README.')
     if not file.is_file() or file.stat().st_size > 65536:
         raise ValueError('Adapter config must be a JSON file under 64 KiB')
     config = json.loads(file.read_text(), object_pairs_hook=_unique_object)
