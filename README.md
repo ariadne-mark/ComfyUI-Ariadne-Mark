@@ -1,6 +1,6 @@
 # Ariadne Mark for ComfyUI
 
-Export AI-generated images and video with **invisible watermarks, signed C2PA provenance and a verification receipt**. Free, open-source nodes using your own Ariadne SDK kit.
+Export AI-generated images and video with **invisible watermarks, signed C2PA provenance and a verification receipt**. Free, open-source nodes that run the Ariadne Mark SDK on your own machine. No media is uploaded to an Ariadne service.
 
 ```text
 Your image generator → Export Images with Ariadne → marked PNG files + receipts
@@ -8,17 +8,52 @@ Your frames → Create Video → Export Video with Ariadne → marked MP4 + rece
 Your final saved PNG/JPEG/MP4 → Mark Saved File with Ariadne
 ```
 
-The adapter uses the **Ariadne Mark 0.7.3b2** SDK in an isolated process. It does not install another Torch, replace ComfyUI's dependencies, change watermark algorithms, download models at execution time, or upload media to an Ariadne service.
+## Before you install
 
-## Installation status
+| | |
+| --- | --- |
+| **Works on** | Linux x86-64 with Docker Engine |
+| **Not supported yet** | Windows and macOS. Docker Desktop has not been tested. |
+| **Disk space** | 10 GiB free |
+| **ComfyUI** | Tested with 0.45.0 |
+| **GPU** | Not needed. Marking runs on CPU and leaves ComfyUI's models and Torch alone. |
+| **Signature** | A development signature out of the box. A trusted publisher identity needs your own certificate. |
 
-**Adapter 0.1.1** uses the SDK **0.7.3b2** and can be installed from this source checkout. Comfy Registry still lists **0.1.0** as **Flagged**. That version requires the older SDK **0.7.3a4**. The Manager applies its own security policy. The 16 November tests apply to the Registry package only. [Comfy Registry](https://registry.comfy.org/nodes/ariadne-mark-nodes) · [Registry 0.1.0 test results](https://ariadnemark.xyz/assets/comfyui/qualification.json)
-
-**[Check a real ComfyUI export in your browser](https://ariadnemark.xyz/verify/?sample=comfyui&utm_source=github&utm_medium=referral&utm_campaign=comfyui&utm_content=readme)** — click **Check file**. The PNG from the two-output workflow below should return watermark ID `014dbc9eb148720e`. Its C2PA signature and file binding validate. The sample uses a development certificate, so the issuer is untrusted. No installation is needed for this check.
-
-The tested environment is **ComfyUI 0.45.0 on Linux x86-64 with CPU marking**. The adapter uses Comfy's native V3 extension API and the Docker runner requests `linux/amd64`.
+**See the result first, with nothing to install.** [Check a real ComfyUI export in your browser](https://ariadnemark.xyz/verify/?sample=comfyui&utm_source=github&utm_medium=referral&utm_campaign=comfyui&utm_content=readme) and click **Check file**. You should see watermark ID `014dbc9eb148720e`, a valid C2PA signature and a valid file binding. The sample uses a development certificate, so the issuer is shown as untrusted.
 
 ![Image export completed in ComfyUI](assets/comfy-export-completed.png)
+
+## Quick start
+
+Stop ComfyUI before you begin.
+
+1. **Get the node.**
+
+   ```sh
+   cd ComfyUI/custom_nodes
+   git clone https://github.com/ariadne-mark/ComfyUI-Ariadne-Mark
+   ```
+
+2. **Run the setup script** from the Python environment that launches ComfyUI.
+
+   ```sh
+   bash ComfyUI-Ariadne-Mark/scripts/setup.sh --python "$(command -v python)"
+   ```
+
+   The script downloads the SDK 0.7.3b2 release, checks it against pinned SHA-256 values, builds the Docker image locally, creates a private development kit outside ComfyUI and writes the configuration. It does not use `sudo` and never replaces an existing kit. To check your machine without changing anything, run it with `--check`.
+
+   The first build compiles FFmpeg and downloads the watermark models, so give it time. On our test server with 2 vCPUs, a full setup with an empty Docker build cache took about seven and a half minutes. A slower connection or CPU will need longer. Running the script again takes seconds.
+
+3. **Start ComfyUI** with the line the script prints at the end:
+
+   ```sh
+   export ARIADNE_COMFY_CONFIG="$HOME/.config/ariadne-comfy/config.json"
+   python main.py
+   ```
+
+4. **Run the example.** Drop `examples/image-workflow.json` onto the canvas and queue it. The marked PNG and its receipt appear under `ComfyUI/output/ariadne/`. Upload that exact PNG to the [public Verifier](https://ariadnemark.xyz/verify/) and compare the recovered ID with `token` in the receipt.
+
+If the script stops, its last line says why. The same steps by hand are under [Manual setup](#manual-setup). Please [report](https://github.com/ariadne-mark/ComfyUI-Ariadne-Mark/issues) the step that failed, with your OS and Docker version.
 
 ## Keep an ordinary PNG and a signed copy
 
@@ -31,7 +66,31 @@ Download [the two-output workflow JSON for this version](examples/keep-original-
 
 In your own graph, connect the output of your last upscaler or image edit to both nodes. **Save Image** writes a new PNG from those pixels. To keep the exact bytes of an existing file, keep that file and use **Mark Saved File with Ariadne** on it. [Download the signed PNG from this workflow](https://raw.githubusercontent.com/ariadne-mark/ComfyUI-Ariadne-Mark/main/examples/keep-original-and-sign-output.png) and upload it to [Verifier](https://ariadnemark.xyz/verify/). The development-signed example returns watermark ID `014dbc9eb148720e`.
 
-## Install and connect your SDK kit
+## Use the nodes
+
+| Node | Connect | Result |
+| --- | --- | --- |
+| Export Images with Ariadne | A batch of final generated `IMAGE` tensors | Exact marked PNGs with native previews and receipts |
+| Export Video with Ariadne | Native `Create Video`, codec `none`, 8-bit sRGB | A visually marked, signed MP4 and video preview |
+| Mark Saved File with Ariadne | Final PNG/JPEG/MP4 in Comfy input/output | A new marked file; original bytes reach the SDK unchanged |
+
+Video profiles are **Economy5s (default), Economy2s and Resilient**. SDK trade-offs remain unchanged. The video node marks visual frames; `original` audio means non-synthetic source audio, not generated speech/music. Unsupported synthetic-audio workflows are rejected by the SDK.
+
+For an encoded/file-backed native `VIDEO`, save the final rendition first and use **Mark Saved File**. This avoids silently stripping known upstream Content Credentials during a re-encode. The tensor nodes target your own new generated outputs; use the underlying SDK's supported altered-content workflow for editing existing signed media.
+
+Place all crops, resizing, color conversion and encoding **before** marking. These are terminal export nodes: `files_json` describes the saved artifacts, and the UI downloads their exact bytes. They intentionally do not return an `IMAGE` tensor that a later Save Image node could re-save without C2PA.
+
+`created_at_utc` accepts an actual earlier generation time with timezone. Blank records this node's final-rendition materialization time; the adapter does not infer model execution time. A filename prefix uses up to 64 letters, digits, underscores or hyphens.
+
+## Verify an output
+
+Download the exact PNG/MP4 from the node, then use the [Ariadne verifier](https://ariadnemark.xyz/docs/verifier-registry/) or a standard C2PA reader. An image preview is not the signed artifact. [Inspect evidence and measured mode trade-offs](https://ariadnemark.xyz/evidence/robustness/).
+
+## Advanced
+
+### Manual setup
+
+The setup script automates the steps below. Use them when you want to inspect each step, or when you already run the SDK elsewhere.
 
 Use Linux x86-64, Docker Engine and at least 10 GiB of free disk space. The Docker commands below assume your terminal user can run Docker and that you run ComfyUI under that user.
 
@@ -61,6 +120,8 @@ Use Linux x86-64, Docker Engine and at least 10 GiB of free disk space. The Dock
 
 For the first run, extract `ariadne-samples/input.png` and save it as `ComfyUI/input/ariadne-unmarked.png`. Open `examples/image-workflow.json` on the canvas. For MP4, the [video example](examples/README.md) uses the same image to create a short clip. Upload the exact saved PNG or MP4 to the [public Verifier](https://ariadnemark.xyz/verify/) and compare the recovered ID with `token` in the receipt. A development kit produces a valid development signature. The public Verifier reports the issuer's trust separately.
 
+### Runner configuration
+
 The Docker command is an operator-owned array, usually `["docker"]`. It uses an already-installed image, does not pull, exposes no ports or Docker socket, and mounts only the kit. The existing SDK production credential/TSA rules apply. `network: "none"` is suitable for development; explicitly provision `bridge` and production TSA access when required. Verify the image's release provenance; an arbitrary local image ID is not independent publisher authentication.
 
 For an already qualified, separate Linux SDK environment, use:
@@ -76,23 +137,13 @@ For an already qualified, separate Linux SDK environment, use:
 
 SDK models, signer material, timestamps and registry stay in the kit. This plugin does not issue production certificates or enroll a C2PA product. A development kit produces development-signed outputs.
 
-## Use the nodes
+### Comfy Registry status
 
-| Node | Connect | Result |
-| --- | --- | --- |
-| Export Images with Ariadne | A batch of final generated `IMAGE` tensors | Exact marked PNGs with native previews and receipts |
-| Export Video with Ariadne | Native `Create Video`, codec `none`, 8-bit sRGB | A visually marked, signed MP4 and video preview |
-| Mark Saved File with Ariadne | Final PNG/JPEG/MP4 in Comfy input/output | A new marked file; original bytes reach the SDK unchanged |
+**24 December 2026.** Comfy Registry lists adapter versions **0.1.1** and **0.1.0**. Its automated checks mark both as **Flagged**, and ComfyUI Manager applies its own security policy to flagged versions. Install from this repository as shown in [Quick start](#quick-start). Version 0.1.0 requires the older SDK 0.7.3a4. The Registry package does not contain `scripts/`, so clone the repository to use the setup script. [Comfy Registry](https://registry.comfy.org/nodes/ariadne-mark-nodes) · [Test records](qualification/README.md)
 
-Video profiles are **Economy5s (default), Economy2s and Resilient**. SDK trade-offs remain unchanged. The video node marks visual frames; `original` audio means non-synthetic source audio, not generated speech/music. Unsupported synthetic-audio workflows are rejected by the SDK.
+The tested environment is **ComfyUI 0.45.0 on Linux x86-64 with CPU marking**. The adapter uses Comfy's native V3 extension API and the Docker runner requests `linux/amd64`. It uses the **Ariadne Mark 0.7.3b2** SDK in an isolated process. It does not install another Torch, replace ComfyUI's dependencies, change watermark algorithms or download models at execution time.
 
-For an encoded/file-backed native `VIDEO`, save the final rendition first and use **Mark Saved File**. This avoids silently stripping known upstream Content Credentials during a re-encode. The tensor nodes target your own new generated outputs; use the underlying SDK's supported altered-content workflow for editing existing signed media.
-
-Place all crops, resizing, color conversion and encoding **before** marking. These are terminal export nodes: `files_json` describes the saved artifacts, and the UI downloads their exact bytes. They intentionally do not return an `IMAGE` tensor that a later Save Image node could re-save without C2PA.
-
-`created_at_utc` accepts an actual earlier generation time with timezone. Blank records this node's final-rendition materialization time; the adapter does not infer model execution time. A filename prefix uses up to 64 letters, digits, underscores or hyphens.
-
-## Files, failures and resource use
+### Files, failures and resource use
 
 Outputs live under `ComfyUI/output/ariadne/<prefix>_<job>/` with `.receipt.json` and an `export.json` index. The adapter waits for a successful SDK batch and checks each receipt/hash before publishing that directory. Missing configuration, SDK failure, timeout or a changed output raises an error: there is no original-file fallback.
 
@@ -100,17 +151,13 @@ One isolated SDK process handles the image batch. Models are reused **within tha
 
 Generated inputs and successful intermediate media are removed; the kit registry/manifests persist. Private job logs and failed SDK outputs remain under the kit for operator troubleshooting and retention. Apply your own cleanup policy to those adapter-owned jobs; never remove signing keys or registry state as a cache cleanup.
 
-## Verify an output
-
-Download the exact PNG/MP4 from the node, then use the [Ariadne verifier](https://ariadnemark.xyz/docs/verifier-registry/) or a standard C2PA reader. An image preview is not the signed artifact. [Inspect evidence and measured mode trade-offs](https://ariadnemark.xyz/evidence/robustness/).
-
-## Examples, catalogue and contributing
+### Examples, catalogue and contributing
 
 `examples/` contains API workflows and a UI workflow for an image export. Replace the sample loader with your generator. No large generation model is required for the included verification smoke workflows.
 
-[Registry package](https://registry.comfy.org/nodes/ariadne-mark-nodes) · [Publisher](https://registry.comfy.org/publishers/ariadne-mark) · [Publishing run](https://github.com/ariadne-mark/ComfyUI-Ariadne-Mark/actions/runs/43841364387).
+[Registry package](https://registry.comfy.org/nodes/ariadne-mark-nodes) · [Publisher](https://registry.comfy.org/publishers/ariadne-mark) · [Publishing run for 0.1.0](https://github.com/ariadne-mark/ComfyUI-Ariadne-Mark/actions/runs/43841364387).
 
-Version 0.1.0 uses the same qualified node implementation recorded in `qualification/source-hashes.json`. The Registry source commit is `6a118f960cef359ab2e8e23845e45d51c4f67dc6`; subsequent GitHub documentation changes do not replace that immutable package. Registry availability is not a Comfy Cloud compatibility qualification.
+Version 0.1.1 was published from commit `511012a32d6197a21ea9a448ef75086188d0389f`; `qualification/source-hashes.json` records its qualified node files. Version 0.1.0 was published from `6a118f960cef359ab2e8e23845e45d51c4f67dc6`. Later documentation changes in this repository do not replace those immutable packages. Registry availability is not a Comfy Cloud compatibility qualification.
 
 Maintainers publish deliberately using the manual **Publish Comfy Registry** GitHub workflow. The scoped publisher key is stored as the repository secret `REGISTRY_ACCESS_TOKEN`; it is never put into node widgets, workflows, command-line arguments or source files.
 
