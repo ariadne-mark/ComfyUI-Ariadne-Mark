@@ -25,6 +25,8 @@ Your final saved PNG/JPEG/MP4 → Mark Saved File with Ariadne
 
 ## Quick start
 
+Choose [0.1.2 in Manager](#comfy-registry-status). The latest version, 0.1.3, is flagged. If you already installed 0.1.2 through Manager, go to [Manual setup](#manual-setup) and start at step 2. For a fresh installation with the setup script, use the pinned checkout below. The Registry archive omits the script. Use a dedicated environment without unrelated credentials. Version 0.1.2 passes the parent environment to the runner.
+
 Stop ComfyUI before you begin.
 
 1. **Get the node.**
@@ -32,6 +34,7 @@ Stop ComfyUI before you begin.
    ```sh
    cd ComfyUI/custom_nodes
    git clone https://github.com/ariadne-mark/ComfyUI-Ariadne-Mark
+   git -C ComfyUI-Ariadne-Mark checkout --detach ea0294af67407ac4e562a60c5ff18de05b74d4d4
    ```
 
 2. **Run the setup script** from the Python environment that launches ComfyUI.
@@ -49,6 +52,8 @@ Stop ComfyUI before you begin.
 4. **Run the example.** Drop `examples/image-workflow.json` onto the canvas and queue it. The marked PNG and its receipt appear under `ComfyUI/output/ariadne/`. Upload that exact PNG to the [public Verifier](https://ariadnemark.xyz/verify/) and compare the recovered ID with `token` in the receipt.
 
 If the script stops, its last line says why. The same steps by hand are under [Manual setup](#manual-setup). Please [report](https://github.com/ariadne-mark/ComfyUI-Ariadne-Mark/issues) the step that failed, with your OS and Docker version.
+
+The remaining sections describe the current 0.1.3 source. With **0.1.2**, the full receipt goes to the ComfyUI output folder, which can be served over HTTP. Check it before sharing. Version 0.1.3 limits the environment passed to the runner and publishes a shorter receipt.
 
 ## Keep an ordinary PNG and a signed copy
 
@@ -136,7 +141,7 @@ SDK models, signer material, timestamps and registry stay in the kit. This plugi
 
 ### Comfy Registry status
 
-**24 December 2026.** Comfy Registry lists adapter versions **0.1.2**, **0.1.1** and **0.1.0**. It marks 0.1.1 and 0.1.0 as **Flagged**; 0.1.2 was still under review when it was published. ComfyUI Manager applies its own security policy to flagged versions. Install from this repository as shown in [Quick start](#quick-start). Version 0.1.0 requires the older SDK 0.7.3a4. The Registry package does not contain `scripts/`, so clone the repository to use the setup script. [Comfy Registry](https://registry.comfy.org/nodes/ariadne-mark-nodes) · [Test records](qualification/README.md)
+**27 December 2026.** [Comfy Registry](https://registry.comfy.org/nodes/ariadne-mark-nodes) marks **0.1.2** as **Active** after manual review. Choose this version explicitly in Manager. Versions 0.1.3, 0.1.1 and 0.1.0 are flagged. The scanner reported process calls and environment access in 0.1.3. Keep Manager’s security settings enabled. [Test records](qualification/README.md)
 
 The tested environment is **ComfyUI 0.45.0 on Linux x86-64 with CPU marking**. The adapter uses Comfy's native V3 extension API and the Docker runner requests `linux/amd64`. It uses the **Ariadne Mark 0.7.3b2** SDK in an isolated process. It does not install another Torch, replace ComfyUI's dependencies, change watermark algorithms or download models at execution time.
 
@@ -154,7 +159,7 @@ Generated inputs and successful intermediate media are removed; the kit registry
 
 [Registry package](https://registry.comfy.org/nodes/ariadne-mark-nodes) · [Publisher](https://registry.comfy.org/publishers/ariadne-mark) · [Publishing run for 0.1.0](https://github.com/ariadne-mark/ComfyUI-Ariadne-Mark/actions/runs/43841364387).
 
-Version 0.1.2 was published from commit `ea0294af67407ac4e562a60c5ff18de05b74d4d4`; `qualification/validation-0.1.2.json` records its qualified node files. Version 0.1.1 was published from commit `511012a32d6197a21ea9a448ef75086188d0389f`; `qualification/validation-0.1.1.json` records its qualified node files. Version 0.1.0 was published from `6a118f960cef359ab2e8e23845e45d51c4f67dc6`. Later documentation changes in this repository do not replace those immutable packages. Registry availability is not a Comfy Cloud compatibility qualification.
+Version 0.1.3 was published from commit `ac55301b37992dfed8a8679ecb7d062d54baae09`. Version 0.1.2 was published from commit `ea0294af67407ac4e562a60c5ff18de05b74d4d4`; `qualification/validation-0.1.2.json` records its qualified node files. Version 0.1.1 was published from commit `511012a32d6197a21ea9a448ef75086188d0389f`; `qualification/validation-0.1.1.json` records its qualified node files. Version 0.1.0 was published from `6a118f960cef359ab2e8e23845e45d51c4f67dc6`. Later documentation changes in this repository do not replace those immutable packages. Registry availability is not a Comfy Cloud compatibility qualification.
 
 Maintainers publish deliberately using the manual **Publish Comfy Registry** GitHub workflow. The scoped publisher key is stored as the repository secret `REGISTRY_ACCESS_TOKEN`; it is never put into node widgets, workflows, command-line arguments or source files.
 
