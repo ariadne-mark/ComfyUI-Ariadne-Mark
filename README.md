@@ -25,7 +25,14 @@ Your final saved PNG/JPEG/MP4 → Mark Saved File with Ariadne
 
 ## Quick start
 
-Choose [0.1.2 in Manager](#comfy-registry-status). The latest version, 0.1.3, is flagged. If you already installed 0.1.2 through Manager, go to [Manual setup](#manual-setup) and start at step 2. For a fresh installation with the setup script, use the pinned checkout below. The Registry archive omits the script. Use a dedicated environment without unrelated credentials. Version 0.1.2 passes the parent environment to the runner.
+**Installing through Manager?** The blue **Install** button installs 0.1.3, which the Registry marks as [flagged](#comfy-registry-status). To get the reviewed 0.1.2:
+
+1. Search for `ariadne` and find **Ariadne Mark — Watermark & C2PA Export**.
+2. Click the version number on the card.
+3. Select **Latest stable (0.1.2)** and click **Install** in that list.
+4. Restart ComfyUI, then go to [Manual setup](#manual-setup) and start at step 2.
+
+For a fresh installation with the setup script, use the pinned checkout below. The Registry archive omits the script. Use a dedicated environment without unrelated credentials. Version 0.1.2 passes the parent environment to the runner.
 
 Stop ComfyUI before you begin.
 
@@ -141,7 +148,7 @@ SDK models, signer material, timestamps and registry stay in the kit. This plugi
 
 ### Comfy Registry status
 
-**27 December 2026.** [Comfy Registry](https://registry.comfy.org/nodes/ariadne-mark-nodes) marks **0.1.2** as **Active** after manual review. Choose this version explicitly in Manager. Versions 0.1.3, 0.1.1 and 0.1.0 are flagged. The scanner reported process calls and environment access in 0.1.3. Keep Manager’s security settings enabled. [Test records](qualification/README.md)
+**27 December 2026.** [Comfy Registry](https://registry.comfy.org/nodes/ariadne-mark-nodes) marks **0.1.2** as **Active** after manual review. Choose this version in the version list in Manager: the blue **Install** button installs 0.1.3. With 0.1.2 installed, Manager still shows an available update, but **Update** keeps 0.1.2. We checked this in Manager 4.2.2. Versions 0.1.3, 0.1.1 and 0.1.0 are flagged. The scanner reported process calls and environment access in 0.1.3. Keep Manager’s security settings enabled. [Test records](qualification/README.md)
 
 The tested environment is **ComfyUI 0.45.0 on Linux x86-64 with CPU marking**. The adapter uses Comfy's native V3 extension API and the Docker runner requests `linux/amd64`. It uses the **Ariadne Mark 0.7.3b2** SDK in an isolated process. It does not install another Torch, replace ComfyUI's dependencies, change watermark algorithms or download models at execution time.
 
