@@ -21,20 +21,9 @@ Your final saved PNG/JPEG/MP4 → Mark Saved File with Ariadne
 
 **See the result first, with nothing to install.** [Check a real ComfyUI export in your browser](https://ariadnemark.xyz/verify/?sample=comfyui&utm_source=github&utm_medium=referral&utm_campaign=comfyui&utm_content=readme) and click **Check file**. You should see watermark ID `014dbc9eb148720e`, a valid C2PA signature and a valid file binding. The sample uses a development certificate, so the issuer is shown as untrusted.
 
-![Image export completed in ComfyUI](assets/comfy-export-completed.png)
-
 ## Quick start
 
-**Installing through Manager?** The blue **Install** button installs 0.1.3, which the Registry marks as [flagged](#comfy-registry-status). To get the reviewed 0.1.2:
-
-1. Search for `ariadne` and find **Ariadne Mark — Watermark & C2PA Export**.
-2. Click the version number on the card.
-3. Select **Latest stable (0.1.2)** and click **Install** in that list.
-4. Restart ComfyUI, then go to [Manual setup](#manual-setup) and start at step 2.
-
-For a fresh installation with the setup script, use the pinned checkout below. The Registry archive omits the script. Use a dedicated environment without unrelated credentials. Version 0.1.2 passes the parent environment to the runner.
-
-Stop ComfyUI before you begin.
+You need a terminal and a running Docker Engine. You do not need an account, a certificate or a GPU. Stop ComfyUI before you begin.
 
 1. **Get the node.**
 
@@ -50,17 +39,57 @@ Stop ComfyUI before you begin.
    bash ComfyUI-Ariadne-Mark/scripts/setup.sh --python "$(command -v python)"
    ```
 
-   The script downloads the SDK 0.7.3b2 release, checks it against pinned SHA-256 values, builds the Docker image locally, creates a private development kit outside ComfyUI and writes the configuration. It does not use `sudo` and never replaces an existing kit. To check your machine without changing anything, run it with `--check`.
+   It does the rest: gets the SDK, checks it, builds it in Docker and creates a development signing kit. Give the first run time. It took about seven and a half minutes on our 2-vCPU server.
 
-   The first build compiles FFmpeg and downloads the watermark models, so give it time. On our test server with 2 vCPUs, a full setup with an empty Docker build cache took about seven and a half minutes. A slower connection or CPU will need longer. Running the script again takes seconds.
+3. **Start ComfyUI** as the same user.
 
-3. **Start ComfyUI** as the same user. The node finds its configuration in `~/.config/ariadne-comfy/config.json` by itself. Set `ARIADNE_COMFY_CONFIG` only when you keep the file somewhere else.
+4. **Mark your first image.** [Three steps with pictures](#your-first-marked-image) are below.
 
-4. **Run the example.** Drop `examples/image-workflow.json` onto the canvas and queue it. The marked PNG and its receipt appear under `ComfyUI/output/ariadne/`. Upload that exact PNG to the [public Verifier](https://ariadnemark.xyz/verify/) and compare the recovered ID with `token` in the receipt.
+Already use ComfyUI Manager? [Install from there](#install-with-comfyui-manager) and run the same script. If anything stops, see [If setup stops](#if-setup-stops).
 
-If the script stops, its last line says why. The same steps by hand are under [Manual setup](#manual-setup). Please [report](https://github.com/ariadne-mark/ComfyUI-Ariadne-Mark/issues) the step that failed, with your OS and Docker version.
+## Your first marked image
 
-The remaining sections describe the current 0.1.3 source. With **0.1.2**, the full receipt goes to the ComfyUI output folder, which can be served over HTTP. Check it before sharing. Version 0.1.3 limits the environment passed to the runner and publishes a shorter receipt.
+**1. Open the example.** In ComfyUI, open **Templates**. Scroll the list on the left down to **Extensions**, choose the Ariadne Mark folder and open **image-workflow**. The folder is called `ComfyUI-Ariadne-Mark`, or `ariadne-mark-nodes` if you installed through Manager.
+
+![ComfyUI Templates with the Ariadne Mark examples open](assets/first-image-1-open.jpg)
+
+**2. Click Run.** The setup script has already added a sample picture. To mark your own, click **choose file to upload** first. The marked PNG and its receipt appear in `ComfyUI/output/ariadne/`. The two pictures look the same because the watermark is invisible.
+
+![The finished run: the original on the left, the marked picture on the right](assets/first-image-2-run.jpg)
+
+**3. Check it.** Upload that PNG to the [public Verifier](https://ariadnemark.xyz/verify/) and click **Check file**. The watermark ID should match `token` in the receipt.
+
+![The Verifier found the watermark ID and validated the signature and file binding](assets/first-image-3-verify.jpg)
+
+"Development signature; not a production identity" is the expected result here. The signature is valid, but a development kit does not prove who you are.
+
+## Install with ComfyUI Manager
+
+1. Search for `ariadne` and find **Ariadne Mark — Watermark & C2PA Export**. Click the version number on the card, select **Latest stable (0.1.2)** and click **Install** in that list. The blue **Install** button on the card gives you 0.1.3, which the Registry has [flagged and not yet reviewed](#comfy-registry-status).
+2. Stop ComfyUI. In the folder that contains `ComfyUI`, and in the Python environment that launches it, run:
+
+   ```sh
+   git clone https://github.com/ariadne-mark/ComfyUI-Ariadne-Mark ariadne-setup
+   bash ariadne-setup/scripts/setup.sh --comfy-dir ComfyUI --python "$(command -v python)"
+   ```
+
+   Keep `ariadne-setup` outside `custom_nodes`, or ComfyUI will find the node twice.
+3. Start ComfyUI and [mark your first image](#your-first-marked-image).
+
+## If setup stops
+
+The last line says why. Check that Docker is running, that your user can run `docker info`, and that you have 10 GiB of free disk space. Then run the same command again: it keeps an existing kit and takes seconds once the image is built. Add `--check` to test your machine without changing anything.
+
+Still stuck? [Open an issue](https://github.com/ariadne-mark/ComfyUI-Ariadne-Mark/issues) with the last line, your OS and Docker version. The same steps by hand are under [Manual setup](#manual-setup).
+
+## Before you share files or use real credentials
+
+Both routes above install **0.1.2**, the version that passed Registry review. It has two limits:
+
+- The full receipt goes to the ComfyUI output folder, which can be served over HTTP. Check it before sharing.
+- The runner receives ComfyUI's whole environment. Do not keep unrelated tokens or passwords there.
+
+Version 0.1.3 fixes both. The sections below describe 0.1.3.
 
 ## Keep an ordinary PNG and a signed copy
 
@@ -97,7 +126,7 @@ Download the exact PNG/MP4 from the node, then use the [Ariadne verifier](https:
 
 ### Manual setup
 
-The setup script automates the steps below. Use them when you want to inspect each step, or when you already run the SDK elsewhere.
+The setup script downloads the SDK 0.7.3b2 release, checks it against pinned SHA-256 values, builds the Docker image locally, creates a private development kit outside ComfyUI and writes `~/.config/ariadne-comfy/config.json`. It does not use `sudo` and never replaces an existing kit. The steps below do the same by hand. Use them when you want to inspect each step, or when you already run the SDK elsewhere.
 
 Use Linux x86-64, Docker Engine and at least 10 GiB of free disk space. The Docker commands below assume your terminal user can run Docker and that you run ComfyUI under that user.
 
@@ -150,7 +179,7 @@ SDK models, signer material, timestamps and registry stay in the kit. This plugi
 
 **27 December 2026.** [Comfy Registry](https://registry.comfy.org/nodes/ariadne-mark-nodes) marks **0.1.2** as **Active** after manual review. Choose this version in the version list in Manager: the blue **Install** button installs 0.1.3. With 0.1.2 installed, Manager still shows an available update, but **Update** keeps 0.1.2. We checked this in Manager 4.2.2. Versions 0.1.3, 0.1.1 and 0.1.0 are flagged. The scanner reported process calls and environment access in 0.1.3. Keep Manager’s security settings enabled. [Test records](qualification/README.md)
 
-The tested environment is **ComfyUI 0.45.0 on Linux x86-64 with CPU marking**. The adapter uses Comfy's native V3 extension API and the Docker runner requests `linux/amd64`. It uses the **Ariadne Mark 0.7.3b2** SDK in an isolated process. It does not install another Torch, replace ComfyUI's dependencies, change watermark algorithms or download models at execution time.
+The tested environment is **ComfyUI 0.45.0 on Linux x86-64 with CPU marking**. The adapter uses Comfy's native V3 extension API and the Docker runner requests `linux/amd64`. It uses the **Ariadne Mark 0.7.3b2** SDK in an isolated process. It does not install another Torch, change watermark algorithms or download models at execution time. Its one Python requirement is `filelock` 3.x. A fresh ComfyUI 0.45.0 has `filelock` 4, so installing the node replaces it with 3.x. In our test ComfyUI kept working and `pip check` found no conflicts.
 
 ### Files, failures and resource use
 
