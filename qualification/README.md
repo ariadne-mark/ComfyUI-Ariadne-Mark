@@ -68,6 +68,27 @@ fixtures.
 
 At that release `source-hashes.json` identified the qualified 0.1.2 implementation.
 
+### Manager install followed by the setup script · 29 December 2026
+
+ComfyUI 0.45.0 with Manager 4.2.2 ran on Linux x86-64 with CPU wheels. Manager
+installed 0.1.2 through its queue API. All 21 files matched the Registry
+archive. With ComfyUI stopped, the two README commands ran `scripts/setup.sh`
+from a clone of commit `1ab00f9` outside `custom_nodes`, with `--comfy-dir`.
+
+- The script created the kit and configuration and copied the sample picture.
+  A second run left the configuration unchanged.
+- ComfyUI found one copy of the node. All three nodes loaded.
+- The example exported a PNG through the queue. An offline SDK container
+  recovered the ID from its receipt and reported a valid signature and binding.
+- The example was then opened from **Templates** in a browser and run with the
+  **Run** button. The hosted Verifier recovered the ID from that receipt and
+  reported a validated signature and file binding.
+
+Two parts of the script were not exercised. The server had less than 10 GiB
+free, and the first run stopped at the disk check as designed. For the later
+runs a wrapper reported more free space, and `docker build` was replaced with
+an SDK 0.7.3b2 image built earlier. The full build was tested on 24 December.
+
 ## Adapter 0.1.3 · 24 December 2026
 
 See [the 0.1.3 validation record](validation-0.1.3.json). The runner now gets
